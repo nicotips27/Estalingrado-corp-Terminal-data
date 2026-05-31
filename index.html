@@ -1,0 +1,4870 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECTERM // ESTALINGRADO CORP</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #000000;
+    --deep: #030508;
+    --panel: #050c14;
+    --panel2: #070e18;
+    --border: #0a2444;
+    --border-bright: #0d3366;
+    --blue-dim: #0a4080;
+    --blue: #0066cc;
+    --blue-mid: #0088ff;
+    --blue-bright: #00aaff;
+    --blue-glow: #33bbff;
+    --cyan: #00ccff;
+    --white: #c8dff0;
+    --white-dim: #7aadcc;
+    --amber: #ffaa00;
+    --red: #ff3344;
+    --green: #00ff88;
+    --green-dim: #00bb66;
+    --yellow: #ffdd00;
+    --purple: #aa44ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    height: 100vh;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  /* Scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* CRT glow edge */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    box-shadow: inset 0 0 80px rgba(0,100,200,0.12), inset 0 0 200px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ─── LAYOUT ─── */
+  .terminal {
+    display: grid;
+    grid-template-rows: 36px 1fr 28px;
+    position: relative;
+    grid-template-columns: 1fr;
+    height: 100vh;
+    gap: 0;
+  }
+
+  /* ─── TOP BAR ─── */
+  .topbar {
+    background: linear-gradient(180deg, #010a14 0%, #020d1a 100%);
+    border-bottom: 2px solid var(--blue-mid);
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 12px;
+    box-shadow: 0 0 20px rgba(0,136,255,0.3), 0 2px 0 rgba(0,170,255,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .topbar::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--blue-glow), var(--cyan), var(--blue-glow), transparent);
+    animation: scanH 4s linear infinite;
+  }
+
+  @keyframes scanH {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .logo-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-right: 1px solid var(--border-bright);
+    padding-right: 12px;
+    flex-shrink: 0;
+  }
+
+  .logo-img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 4px var(--blue-bright)) brightness(1.3);
+  }
+
+  .logo-text {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 11px;
+    color: var(--blue-bright);
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px var(--blue-mid), 0 0 20px rgba(0,136,255,0.4);
+    white-space: nowrap;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .nav-tab {
+    padding: 0 10px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--white-dim);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.1s;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .nav-tab:hover {
+    color: var(--blue-bright);
+    border-color: var(--border-bright);
+    background: rgba(0,100,200,0.1);
+  }
+
+  .nav-tab.active {
+    color: var(--cyan);
+    border-color: var(--blue-mid);
+    background: rgba(0,136,255,0.12);
+    box-shadow: inset 0 0 10px rgba(0,170,255,0.1);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .live-clock {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(255,170,0,0.5);
+  }
+
+  .live-dot {
+    width: 6px; height: 6px;
+    background: var(--red);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--red);
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .live-label {
+    font-size: 9px;
+    color: var(--red);
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* ─── MAIN AREA ─── */
+  .main {
+    display: grid;
+    grid-template-columns: 220px 1fr 200px;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+
+  /* ─── LEFT PANEL ─── */
+  .left-panel {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    background: linear-gradient(90deg, var(--blue-dim), rgba(0,60,120,0.4));
+    border-bottom: 1px solid var(--border-bright);
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--blue-glow);
+    text-transform: uppercase;
+  }
+
+  .panel-badge {
+    font-size: 8px;
+    color: var(--white-dim);
+    background: rgba(0,80,160,0.4);
+    padding: 1px 4px;
+    border: 1px solid var(--border-bright);
+  }
+
+  /* Logo grande en panel izquierdo */
+  .logo-large-wrap {
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(180deg, rgba(0,60,120,0.15) 0%, transparent 100%);
+  }
+
+  .logo-large-img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 8px var(--blue-mid)) drop-shadow(0 0 20px rgba(0,100,200,0.4)) brightness(1.4);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes logoPulse {
+    0%, 100% { filter: drop-shadow(0 0 8px var(--blue-mid)) drop-shadow(0 0 20px rgba(0,100,200,0.4)) brightness(1.4); }
+    50% { filter: drop-shadow(0 0 14px var(--blue-bright)) drop-shadow(0 0 30px rgba(0,170,255,0.5)) brightness(1.6); }
+  }
+
+  .logo-large-text {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--blue-bright);
+    text-shadow: 0 0 10px var(--blue-mid);
+    text-align: center;
+  }
+
+  .logo-sub {
+    font-size: 7px;
+    color: var(--white-dim);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  /* Market list */
+  .market-list {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) var(--panel);
+  }
+
+  .market-item {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(10,36,68,0.6);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+
+  .market-item:hover {
+    background: rgba(0,100,200,0.1);
+  }
+
+  .market-item.selected {
+    background: rgba(0,100,200,0.18);
+    border-left: 2px solid var(--blue-bright);
+  }
+
+  .market-item.selected::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--cyan);
+    box-shadow: 0 0 6px var(--cyan);
+  }
+
+  .mi-symbol {
+    font-size: 11px;
+    color: var(--cyan);
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  .mi-name {
+    font-size: 9px;
+    color: var(--white-dim);
+  }
+
+  .mi-price {
+    font-size: 11px;
+    text-align: right;
+  }
+
+  .mi-change {
+    font-size: 9px;
+    text-align: right;
+  }
+
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--white-dim); }
+
+  /* ─── CENTER PANEL ─── */
+  .center-panel {
+    background: var(--deep);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  /* Chart area */
+  .chart-area {
+    height: 240px;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #010810 0%, #000510 100%);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .chart-header {
+    position: absolute;
+    top: 6px; left: 10px; right: 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    z-index: 2;
+  }
+
+  .chart-symbol-big {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--white);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .chart-price-big {
+    font-family: 'Orbitron', monospace;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--green);
+    text-shadow: 0 0 10px rgba(0,255,136,0.4);
+    line-height: 1;
+  }
+
+  .chart-meta {
+    font-size: 9px;
+    color: var(--white-dim);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .chart-change-big {
+    font-size: 13px;
+    font-family: 'Orbitron', monospace;
+  }
+
+  canvas#mainChart {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    width: 100%;
+    height: 180px;
+  }
+
+  .chart-watermark {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.06;
+    pointer-events: none;
+  }
+
+  .chart-watermark img {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+    filter: brightness(2);
+  }
+
+  .chart-watermark-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    letter-spacing: 4px;
+    color: var(--blue-bright);
+  }
+
+  /* Timeframe buttons */
+  .chart-controls {
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,5,15,0.8);
+    flex-shrink: 0;
+  }
+
+  .tf-btn {
+    padding: 2px 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--white-dim);
+    background: transparent;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.1s;
+  }
+
+  .tf-btn:hover {
+    color: var(--blue-bright);
+    border-color: var(--blue-mid);
+    background: rgba(0,100,200,0.1);
+  }
+
+  .tf-btn.active {
+    color: var(--black);
+    background: var(--blue-mid);
+    border-color: var(--blue-bright);
+  }
+
+  .chart-controls-right {
+    margin-left: auto;
+    display: flex;
+    gap: 4px;
+  }
+
+  /* Data grid */
+  .data-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .data-cell {
+    padding: 5px 8px;
+    border-right: 1px solid var(--border);
+  }
+
+  .data-cell:last-child { border-right: none; }
+
+  .dc-label {
+    font-size: 8px;
+    color: var(--white-dim);
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+
+  .dc-value {
+    font-size: 12px;
+    color: var(--white);
+    letter-spacing: 0.5px;
+  }
+
+  /* News / log area */
+  .news-area {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) var(--deep);
+  }
+
+  .news-header {
+    padding: 4px 10px;
+    background: linear-gradient(90deg, rgba(0,80,160,0.3), transparent);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .news-header-logo {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 3px var(--blue-mid));
+  }
+
+  .news-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--blue-glow);
+  }
+
+  .news-item {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(10,36,68,0.5);
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .news-item:hover { background: rgba(0,80,160,0.08); }
+
+  .news-time {
+    font-size: 9px;
+    color: var(--amber);
+    padding-top: 1px;
+    white-space: nowrap;
+  }
+
+  .news-headline {
+    font-size: 10px;
+    color: var(--white);
+    line-height: 1.4;
+  }
+
+  .news-source {
+    font-size: 8px;
+    color: var(--blue-bright);
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  .news-tag {
+    display: inline-block;
+    font-size: 7px;
+    padding: 0 4px;
+    border: 1px solid currentColor;
+    margin-right: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* ─── RIGHT PANEL ─── */
+  .right-panel {
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Order book */
+  .orderbook {
+    flex-shrink: 0;
+  }
+
+  .ob-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    padding: 2px 8px;
+    font-size: 10px;
+    border-bottom: 1px solid rgba(10,36,68,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ob-bar {
+    position: absolute;
+    top: 0; bottom: 0;
+    opacity: 0.15;
+  }
+
+  .ob-bar.ask { right: 0; background: var(--red); }
+  .ob-bar.bid { right: 0; background: var(--green); }
+
+  .ob-header {
+    color: var(--white-dim);
+    font-size: 8px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border-bright) !important;
+    padding: 3px 8px;
+    background: rgba(0,40,80,0.3);
+  }
+
+  .ob-price-ask { color: var(--red); }
+  .ob-price-bid { color: var(--green); }
+  .ob-vol { color: var(--white-dim); text-align: right; }
+  .ob-total { color: var(--white-dim); text-align: right; }
+  .ob-spread-row {
+    background: rgba(0,60,120,0.2);
+    border-top: 1px solid var(--border-bright);
+    border-bottom: 1px solid var(--border-bright);
+  }
+  .ob-spread-label { color: var(--white-dim); font-size: 8px; }
+  .ob-spread-value { color: var(--cyan); font-size: 10px; }
+
+  /* Mini chart */
+  .mini-chart-area {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .mini-chart-title {
+    font-size: 8px;
+    color: var(--white-dim);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  canvas#miniChart {
+    width: 100%;
+    height: 50px;
+    display: block;
+  }
+
+  /* EC watermark in right panel */
+  .ec-watermark-right {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,50,100,0.1), transparent);
+  }
+
+  .ec-watermark-right img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 5px var(--blue-dim)) brightness(1.2);
+    opacity: 0.7;
+  }
+
+  .ec-watermark-right-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 6px;
+    letter-spacing: 3px;
+    color: var(--blue-dim);
+    text-align: center;
+  }
+
+  /* Positions table */
+  .positions-area {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) var(--panel);
+  }
+
+  .pos-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(10,36,68,0.4);
+    font-size: 10px;
+  }
+
+  .pos-label { color: var(--white-dim); font-size: 8px; letter-spacing: 1px; }
+  .pos-value { color: var(--white); text-align: right; }
+
+  /* ─── BOTTOM BAR ─── */
+  .bottombar {
+    background: linear-gradient(180deg, #010a14 0%, #000810 100%);
+    border-top: 2px solid var(--blue-mid);
+    box-shadow: 0 0 15px rgba(0,136,255,0.2), 0 -1px 0 rgba(0,170,255,0.08);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .ticker-track {
+    display: flex;
+    animation: tickerScroll 30s linear infinite;
+    white-space: nowrap;
+    align-items: center;
+    gap: 0;
+  }
+
+  @keyframes tickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    border-right: 1px solid var(--border);
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .ti-sym {
+    font-size: 10px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+
+  .ti-price {
+    font-size: 11px;
+    color: var(--white);
+  }
+
+  .ti-chg {
+    font-size: 9px;
+  }
+
+  .ticker-logo {
+    width: 12px;
+    height: 12px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 2px var(--blue-mid));
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+
+  /* Terminal input */
+  .cmd-bar {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    border-left: 1px solid var(--border-bright);
+    flex-shrink: 0;
+    height: 100%;
+    background: rgba(0,20,40,0.5);
+  }
+
+  .cmd-prompt {
+    font-size: 11px;
+    color: var(--blue-bright);
+    letter-spacing: 1px;
+  }
+
+  .cmd-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    width: 140px;
+    caret-color: var(--cyan);
+  }
+
+  .cmd-cursor {
+    width: 8px; height: 14px;
+    background: var(--cyan);
+    animation: blink 1s step-end infinite;
+    opacity: 0.8;
+  }
+
+  /* Utility */
+  .flex { display: flex; }
+  .flex-col { display: flex; flex-direction: column; }
+  .gap-4 { gap: 4px; }
+
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+    margin: 0;
+  }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--panel); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); }
+
+  /* ═══════════════════════════════════════════════
+     BOOT SCREEN
+  ═══════════════════════════════════════════════ */
+  #bootScreen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+  }
+
+  #bootScreen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .boot-logo-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 2;
+    margin-bottom: 40px;
+  }
+
+  .boot-logo-img {
+    width: 90px;
+    height: 90px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 18px var(--blue-mid)) drop-shadow(0 0 40px rgba(0,100,200,0.5)) brightness(1.5);
+    animation: bootLogoPulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes bootLogoPulse {
+    0%, 100% { filter: drop-shadow(0 0 18px var(--blue-mid)) drop-shadow(0 0 40px rgba(0,100,200,0.5)) brightness(1.5); }
+    50% { filter: drop-shadow(0 0 30px var(--cyan)) drop-shadow(0 0 60px rgba(0,200,255,0.6)) brightness(1.8); }
+  }
+
+  .boot-corp-name {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 28px;
+    letter-spacing: 8px;
+    color: var(--blue-bright);
+    text-shadow: 0 0 20px var(--blue-mid), 0 0 40px rgba(0,100,200,0.4);
+    animation: bootGlitch 4s infinite;
+  }
+
+  .boot-corp-sub {
+    font-size: 10px;
+    letter-spacing: 6px;
+    color: var(--white-dim);
+    text-align: center;
+  }
+
+  @keyframes bootGlitch {
+    0%, 90%, 100% { transform: translate(0); clip-path: none; filter: none; }
+    91% { transform: translate(-3px, 1px); filter: hue-rotate(90deg); }
+    92% { transform: translate(3px, -1px); clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%); }
+    93% { transform: translate(0, 2px); clip-path: none; filter: none; }
+    94% { transform: translate(-2px, 0); filter: brightness(2) saturate(0); }
+    95% { transform: translate(0); filter: none; }
+  }
+
+  /* Boot console log */
+  .boot-console {
+    width: 560px;
+    max-width: 90vw;
+    position: relative;
+    z-index: 2;
+  }
+
+  .boot-log-line {
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transition: opacity 0.1s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .boot-log-line.visible { opacity: 1; }
+  .boot-log-ok { color: var(--green); }
+  .boot-log-warn { color: var(--amber); }
+  .boot-log-err { color: var(--red); }
+  .boot-log-info { color: var(--white-dim); }
+  .boot-log-sys { color: var(--blue-bright); }
+
+  /* Glitch text effect */
+  .boot-log-line.glitch-line {
+    animation: lineGlitch 0.3s steps(1) forwards;
+  }
+
+  @keyframes lineGlitch {
+    0%   { transform: translateX(0); filter: none; }
+    20%  { transform: translateX(-4px); filter: brightness(2) hue-rotate(180deg); }
+    40%  { transform: translateX(4px); filter: brightness(0.5); }
+    60%  { transform: translateX(-2px); filter: hue-rotate(90deg); }
+    80%  { transform: translateX(2px); filter: none; }
+    100% { transform: translateX(0); filter: none; }
+  }
+
+  /* Progress bar */
+  .boot-progress-wrap {
+    margin-top: 24px;
+    width: 560px;
+    max-width: 90vw;
+    position: relative;
+    z-index: 2;
+  }
+
+  .boot-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--white-dim);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+  }
+
+  .boot-progress-bar {
+    height: 3px;
+    background: rgba(0,80,160,0.3);
+    border: 1px solid var(--border-bright);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .boot-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue-dim), var(--blue-mid), var(--cyan));
+    box-shadow: 0 0 10px var(--blue-mid);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .boot-progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -40%; width: 40%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0% { left: -40%; }
+    100% { left: 140%; }
+  }
+
+  /* BIOS-style header */
+  .boot-bios-header {
+    font-size: 9px;
+    color: var(--blue-dim);
+    letter-spacing: 1px;
+    text-align: center;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 2;
+    line-height: 1.8;
+  }
+
+  .boot-ver { color: var(--white-dim); }
+
+  /* ═══════════════════════════════════════════════
+     LOGIN SCREEN
+  ═══════════════════════════════════════════════ */
+  #loginScreen {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 50%, #020d1a 0%, #000810 50%, #000000 100%);
+    z-index: 9000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    opacity: 0;
+  }
+  #loginScreen.login-enter {
+    opacity: 1;
+    transition: opacity 1.1s ease;
+  }
+
+  #loginScreen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px);
+    pointer-events: none;
+  }
+
+  /* Corner decorations */
+  .login-corner {
+    position: absolute;
+    width: 60px; height: 60px;
+    border-color: var(--border-bright);
+    border-style: solid;
+  }
+  .login-corner.tl { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+  .login-corner.tr { top: 20px; right: 20px; border-width: 2px 2px 0 0; }
+  .login-corner.bl { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; }
+  .login-corner.br { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+  /* Horizontal lines */
+  .login-hline {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-bright), var(--blue-dim), var(--border-bright), transparent);
+  }
+  .login-hline.top { top: 52px; }
+  .login-hline.bot { bottom: 52px; }
+
+  .login-box {
+    width: 420px;
+    max-width: 95vw;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  #loginScreen.login-enter .login-box {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 0.9s ease 0.35s, transform 0.9s cubic-bezier(0.16,1,0.3,1) 0.35s;
+  }
+
+  /* Logo section */
+  .login-logo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .login-logo-img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 16px var(--blue-mid)) drop-shadow(0 0 35px rgba(0,100,200,0.4)) brightness(1.5);
+    animation: loginLogoPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes loginLogoPulse {
+    0%, 100% { filter: drop-shadow(0 0 16px var(--blue-mid)) drop-shadow(0 0 35px rgba(0,100,200,0.4)) brightness(1.5); }
+    50% { filter: drop-shadow(0 0 24px var(--cyan)) drop-shadow(0 0 50px rgba(0,200,255,0.5)) brightness(1.7); }
+  }
+
+  .login-corp-name {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: 6px;
+    color: var(--blue-bright);
+    text-shadow: 0 0 15px var(--blue-mid), 0 0 30px rgba(0,100,200,0.3);
+  }
+
+  .login-corp-sub {
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--white-dim);
+  }
+
+  .login-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-bright), var(--blue-dim), var(--border-bright), transparent);
+    margin: 4px 0 28px;
+  }
+
+  /* Form panel */
+  .login-panel {
+    width: 100%;
+    background: rgba(5,12,20,0.9);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 0 40px rgba(0,80,160,0.15), inset 0 0 30px rgba(0,30,60,0.3);
+    padding: 28px 32px;
+    position: relative;
+  }
+
+  .login-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--blue-mid), var(--cyan), var(--blue-mid), transparent);
+    box-shadow: 0 0 10px var(--blue-mid);
+  }
+
+  .login-panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--blue-glow);
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .login-field {
+    margin-bottom: 16px;
+  }
+
+  .login-label {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--white-dim);
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .login-input-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-bright);
+    background: rgba(0,20,40,0.6);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .login-input-wrap:focus-within {
+    border-color: var(--blue-mid);
+    box-shadow: 0 0 12px rgba(0,136,255,0.2);
+  }
+
+  .login-input-icon {
+    padding: 0 10px;
+    color: var(--blue-dim);
+    font-size: 11px;
+    border-right: 1px solid var(--border);
+    height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  .login-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 0 12px;
+    height: 36px;
+    letter-spacing: 1px;
+    caret-color: var(--cyan);
+  }
+
+  .login-input::placeholder { color: rgba(122,173,204,0.3); }
+
+  .login-btn {
+    width: 100%;
+    height: 40px;
+    background: linear-gradient(90deg, var(--blue-dim), var(--blue));
+    border: 1px solid var(--blue-mid);
+    color: var(--white);
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    transition: left 0.4s;
+  }
+
+  .login-btn:hover {
+    background: linear-gradient(90deg, var(--blue), var(--blue-mid));
+    box-shadow: 0 0 20px rgba(0,136,255,0.3);
+  }
+
+  .login-btn:hover::before { left: 100%; }
+
+  .login-btn:active { transform: scale(0.99); }
+
+  .login-error {
+    margin-top: 12px;
+    font-size: 9px;
+    color: var(--red);
+    letter-spacing: 1px;
+    text-align: center;
+    min-height: 14px;
+    text-shadow: 0 0 8px rgba(255,50,50,0.5);
+    animation: errShake 0.3s ease;
+  }
+
+  @keyframes errShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .login-footer {
+    margin-top: 16px;
+    font-size: 8px;
+    color: var(--border-bright);
+    text-align: center;
+    letter-spacing: 2px;
+    line-height: 1.8;
+  }
+
+  /* Animated grid background */
+  .login-grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,80,160,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,80,160,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridDrift 20s linear infinite;
+  }
+
+  @keyframes gridDrift {
+    0% { background-position: 0 0; }
+    100% { background-position: 40px 40px; }
+  }
+
+  /* Fade transition */
+  .screen-fade-out {
+    animation: fadeOut 0.8s ease forwards;
+  }
+
+  @keyframes fadeOut {
+    0% { opacity: 1; }
+    100% { opacity: 0; pointer-events: none; }
+  }
+
+  /* ═══════════════════════════════════════════════
+     CYBER MAP PANEL
+  ═══════════════════════════════════════════════ */
+  #cyberMapPanel {
+    position: absolute;
+    top: 36px;
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    background: var(--deep);
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+  }
+  #cyberMapPanel.active { display: flex; }
+
+  .cmap-topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(0,50,100,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    flex-shrink: 0;
+  }
+  .cmap-topbar-logo { width: 18px; height: 18px; object-fit: contain;
+    filter: drop-shadow(0 0 4px var(--blue-mid)); }
+  .cmap-title { font-family: 'Orbitron', monospace; font-size: 9px;
+    letter-spacing: 3px; color: var(--blue-glow); }
+  .cmap-stats { display: flex; gap: 16px; margin-left: auto; }
+  .cmap-stat { text-align: right; }
+  .cmap-stat-label { font-size: 7px; color: var(--white-dim); letter-spacing: 1px; }
+  .cmap-stat-val { font-size: 11px; color: var(--cyan); font-family: 'Orbitron', monospace; }
+  .cmap-stat-val.red { color: var(--red); }
+  .cmap-stat-val.green { color: var(--green); }
+
+  .cmap-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 190px;
+    overflow: hidden;
+  }
+
+  .cmap-canvas-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #000408;
+  }
+  canvas#cyberMapCanvas {
+    width: 100%; height: 100%;
+    display: block;
+  }
+
+  /* Watermark */
+  .cmap-watermark {
+    position: absolute;
+    bottom: 10px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.08;
+    pointer-events: none;
+  }
+  .cmap-watermark img { width: 22px; height: 22px; object-fit: contain; }
+  .cmap-watermark-text { font-family: 'Orbitron', monospace; font-size: 8px;
+    letter-spacing: 3px; color: var(--blue-bright); }
+
+  /* Data source tag */
+  .cmap-source {
+    position: absolute;
+    bottom: 8px; right: 10px;
+    font-size: 7px;
+    color: var(--border-bright);
+    letter-spacing: 1px;
+  }
+
+  /* Right sidebar */
+  .cmap-sidebar {
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--panel);
+  }
+
+  .cmap-sidebar-section {
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cmap-sidebar-header {
+    padding: 4px 8px;
+    background: rgba(0,40,80,0.4);
+    font-family: 'Orbitron', monospace;
+    font-size: 7px;
+    letter-spacing: 2px;
+    color: var(--blue-glow);
+  }
+
+  .cmap-country-row {
+    display: flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-bottom: 1px solid rgba(10,36,68,0.3);
+    gap: 5px;
+    font-size: 9px;
+  }
+  .cmap-rank { color: var(--blue-dim); width: 12px; text-align: right; font-size: 7px; flex-shrink:0; }
+  .cmap-flag { font-size: 10px; flex-shrink:0; }
+  .cmap-cname { color: var(--white); flex: 1; font-size: 8px; white-space:nowrap; overflow:hidden; }
+  .cmap-bar-wrap { width: 36px; height: 3px; background: rgba(255,255,255,0.07); flex-shrink:0; border-radius:1px; overflow:hidden; }
+  .cmap-bar-fill { display:block; height:100%; border-radius:1px; }
+  .cmap-cval { color: var(--red); font-size: 8px; font-family: 'Share Tech Mono', monospace; flex-shrink:0; width:32px; text-align:right; }
+  .cmap-cval.tgt { color: var(--amber); }
+
+  .cmap-feed {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) var(--panel);
+  }
+
+  .cmap-event {
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(10,36,68,0.3);
+    font-size: 9px;
+    line-height: 1.4;
+    animation: eventFadeIn 0.4s ease;
+  }
+  @keyframes eventFadeIn {
+    from { opacity: 0; transform: translateX(10px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  .cmap-event-time { color: var(--amber); font-size: 8px; }
+  .cmap-event-type { display: inline-block; font-size: 7px; padding: 0 3px;
+    border: 1px solid currentColor; margin: 0 4px 0 2px; letter-spacing: 1px; }
+  .cmap-event-type.ddos   { color: var(--red); }
+  .cmap-event-type.brute  { color: #ff8800; }
+  .cmap-event-type.scan   { color: var(--blue-bright); }
+  .cmap-event-type.malware{ color: var(--purple); }
+  .cmap-event-src  { color: var(--red); }
+  .cmap-event-arr  { color: var(--white-dim); margin: 0 3px; }
+  .cmap-event-tgt  { color: var(--amber); }
+
+  /* Legend */
+  .cmap-legend {
+    position: absolute;
+    top: 8px; left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .cmap-leg-item { display: flex; align-items: center; gap: 5px; font-size: 8px; color: var(--white-dim); }
+  .cmap-leg-dot  { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+
+  /* ═══ FOREX & COMMODITIES PANEL ═══ */
+  #forexPanel {
+    position: absolute;
+    top: 36px; left: 0; right: 0; bottom: 28px;
+    background: var(--deep);
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+  }
+  #forexPanel.active { display: flex; }
+
+  .fx-topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(0,50,100,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    flex-shrink: 0;
+  }
+  .fx-topbar-logo { width: 18px; height: 18px; object-fit: contain;
+    filter: drop-shadow(0 0 4px var(--blue-mid)); }
+  .fx-topbar-title { font-family:'Orbitron',monospace; font-size:9px;
+    letter-spacing:3px; color:var(--blue-glow); }
+  .fx-updated { margin-left:auto; font-size:8px; color:var(--white-dim); letter-spacing:1px; }
+  .fx-dot { display:inline-block; width:6px; height:6px; border-radius:50%;
+    background:var(--green); box-shadow:0 0 5px var(--green);
+    margin-right:5px; animation:blink 1.5s step-end infinite; }
+
+  .fx-body {
+    flex:1; display:grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .fx-section {
+    background: var(--panel);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .fx-section-header {
+    padding: 6px 12px;
+    background: linear-gradient(90deg, rgba(0,60,120,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .fx-section-icon { font-size:13px; }
+  .fx-section-title { font-family:'Orbitron',monospace; font-size:8px;
+    letter-spacing:2px; color:var(--blue-glow); }
+  .fx-section-sub { font-size:7px; color:var(--white-dim); margin-left:auto; letter-spacing:1px; }
+
+  .fx-table { flex:1; overflow-y:auto; }
+  .fx-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 100px 80px 60px 70px;
+    align-items: center;
+    padding: 7px 12px;
+    border-bottom: 1px solid rgba(10,36,68,0.5);
+    transition: background 0.1s;
+    cursor: default;
+    gap: 8px;
+  }
+  .fx-row:hover { background: rgba(0,80,160,0.08); }
+  .fx-row.header {
+    padding: 4px 12px;
+    background: rgba(0,30,60,0.6);
+    border-bottom: 1px solid var(--border-bright);
+    cursor: default;
+  }
+  .fx-row.header:hover { background: rgba(0,30,60,0.6); }
+
+  .fx-flag  { font-size:16px; }
+  .fx-name  { }
+  .fx-sym   { font-size:10px; color:var(--cyan); letter-spacing:1px; font-weight:bold; }
+  .fx-full  { font-size:8px; color:var(--white-dim); margin-top:1px; }
+  .fx-price { font-size:12px; font-family:'Share Tech Mono',monospace; text-align:right; color:var(--white); }
+  .fx-chg   { font-size:10px; font-family:'Share Tech Mono',monospace; text-align:right; }
+  .fx-base  { font-size:8px; color:var(--white-dim); text-align:right; letter-spacing:1px; }
+  .fx-spark { height:30px; }
+  .fx-hdr   { font-size:7px; color:var(--white-dim); letter-spacing:1px; text-align:right; }
+  .fx-hdr.left { text-align:left; }
+
+  .fx-bar-wrap { height:3px; background:rgba(255,255,255,0.06); border-radius:1px; margin-top:3px; }
+  .fx-bar-fill { height:100%; border-radius:1px; transition:width 0.6s ease; }
+
+  .up  { color: var(--green); }
+  .down{ color: var(--red);   }
+
+  .fx-mini-chart { width:100%; height:28px; display:block; }
+
+  /* Ticker de FOREX en topbar */
+  .fx-ticker-strip {
+    display: flex; gap: 0; overflow: hidden;
+    border-top: 1px solid var(--border);
+    background: rgba(0,5,12,0.8);
+    flex-shrink: 0; height: 22px;
+    align-items: center;
+  }
+  .fx-tick-item {
+    display: flex; align-items: center; gap: 5px;
+    padding: 0 12px; border-right: 1px solid var(--border);
+    height: 100%; font-size:9px; flex-shrink:0; white-space:nowrap;
+  }
+  .fx-tick-sym { color:var(--cyan); font-weight:bold; letter-spacing:1px; }
+  .fx-tick-price { color:var(--white); }
+  .fx-tick-chg { font-size:8px; }
+
+
+  /* ═══ SYSTEM PANEL ═══ */
+  #systemPanel {
+    position: absolute;
+    top: 36px; left: 0; right: 0; bottom: 28px;
+    background: var(--deep);
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  #systemPanel.active { display: flex; }
+
+  .sys-topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(0,50,100,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    flex-shrink: 0;
+  }
+  .sys-topbar-logo { width: 18px; height: 18px; object-fit: contain;
+    filter: drop-shadow(0 0 4px var(--blue-mid)); }
+  .sys-topbar-title { font-family:'Orbitron',monospace; font-size:9px;
+    letter-spacing:3px; color:var(--blue-glow); }
+  .sys-time { margin-left:auto; font-family:'Orbitron',monospace; font-size:10px;
+    color:var(--amber); letter-spacing:2px; }
+
+  .sys-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  .sys-card {
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* span full width on first row center card */
+  .sys-card.wide {
+    grid-column: span 1;
+  }
+
+  .sys-card-header {
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(0,60,120,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    display: flex; align-items: center; gap: 8px;
+    flex-shrink: 0;
+  }
+  .sys-card-icon { font-size: 12px; }
+  .sys-card-title { font-family:'Orbitron',monospace; font-size:8px;
+    letter-spacing:2px; color:var(--blue-glow); }
+  .sys-card-badge { margin-left:auto; font-size:7px; color:var(--green);
+    letter-spacing:1px; border:1px solid var(--green); padding: 1px 4px; }
+
+  .sys-card-body { flex:1; overflow-y:auto; padding: 4px 0;
+    scrollbar-width:thin; scrollbar-color:var(--border-bright) var(--panel); }
+
+  /* ── Filas de datos ── */
+  .sys-row {
+    display: grid;
+    grid-template-columns: 22px 1fr 90px 70px 54px;
+    align-items: center;
+    padding: 5px 10px;
+    border-bottom: 1px solid rgba(10,36,68,0.4);
+    gap: 6px;
+    transition: background 0.1s;
+  }
+  .sys-row:hover { background: rgba(0,80,160,0.07); }
+  .sys-row.sys-header {
+    padding: 3px 10px;
+    background: rgba(0,25,50,0.7);
+    border-bottom: 1px solid var(--border-bright);
+  }
+  .sys-row.sys-header:hover { background: rgba(0,25,50,0.7); }
+
+  .sys-flag   { font-size:14px; }
+  .sys-label  { }
+  .sys-lname  { font-size:10px; color:var(--cyan); letter-spacing:0.5px; }
+  .sys-lfull  { font-size:7px; color:var(--white-dim); margin-top:1px; }
+  .sys-price  { font-size:11px; text-align:right; color:var(--white); font-family:'Share Tech Mono',monospace; }
+  .sys-chg    { font-size:9px; text-align:right; }
+  .sys-unit   { font-size:7px; color:var(--white-dim); text-align:right; }
+  .sys-hdr    { font-size:7px; color:var(--white-dim); letter-spacing:1px; text-align:right; }
+  .sys-hdr.l  { text-align:left; }
+
+  /* ── Sparkline inline ── */
+  canvas.sys-spark { height:22px; width:54px; display:block; }
+
+  /* ── Resumen superior de divisas clave ── */
+  .sys-hero {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--border);
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border-bright);
+  }
+  .sys-hero-cell {
+    background: rgba(0,8,18,0.95);
+    padding: 7px 10px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .sys-hero-label { font-size:7px; color:var(--white-dim); letter-spacing:2px; }
+  .sys-hero-flag  { font-size:13px; }
+  .sys-hero-price { font-family:'Orbitron',monospace; font-size:13px; color:var(--white); }
+  .sys-hero-chg   { font-size:9px; }
+  .sys-hero-name  { font-size:7px; color:var(--white-dim); margin-top:1px; }
+
+
+  /* ─── Market left panel fx rows ─── */
+  .mkt-fx-row {
+    display: grid;
+    grid-template-columns: 18px 1fr 68px 46px;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(10,36,68,0.4);
+    gap: 5px;
+    font-size: 9px;
+    cursor: default;
+    transition: background 0.1s;
+  }
+  .mkt-fx-row:hover { background: rgba(0,80,160,0.08); }
+  .mkt-fx-flag { font-size: 11px; }
+  .mkt-fx-sym  { color: var(--cyan); font-size: 9px; letter-spacing:0.5px; }
+  .mkt-fx-name { font-size: 7px; color: var(--white-dim); }
+  .mkt-fx-price{ color: var(--white); text-align:right; font-family:'Share Tech Mono',monospace; font-size:9px; }
+  .mkt-fx-chg  { text-align:right; font-size:8px; }
+
+
+  /* ═══ INTEL / BUSCADOR PANEL ═══ */
+  #intelPanel {
+    position: absolute;
+    top: 36px; left: 0; right: 0; bottom: 28px;
+    background: #050505;
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+    font-family: 'Inter','Segoe UI',sans-serif;
+  }
+  #intelPanel.active { display: flex; }
+
+  .intel-topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 12px;
+    background: linear-gradient(90deg, rgba(0,50,100,0.5), transparent);
+    border-bottom: 1px solid var(--border-bright);
+    flex-shrink: 0;
+  }
+  .intel-topbar-logo { width:16px; height:16px; object-fit:contain;
+    filter: drop-shadow(0 0 3px var(--blue-mid)); }
+  .intel-topbar-title { font-family:'Orbitron',monospace; font-size:8px;
+    letter-spacing:3px; color:var(--blue-glow); }
+
+  /* Search bar */
+  .intel-search-wrap {
+    display: flex; align-items: center;
+    padding: 8px 16px;
+    gap: 8px;
+    background: rgba(10,20,35,0.9);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #intelQuery {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-bright);
+    outline: none;
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 4px;
+    transition: border-color 0.15s;
+    caret-color: var(--cyan);
+  }
+  #intelQuery:focus { border-color: var(--blue-mid); box-shadow: 0 0 10px rgba(0,136,255,0.15); }
+  #intelQuery::placeholder { color: rgba(122,173,204,0.3); }
+  .intel-search-btn {
+    background: var(--blue);
+    border: none; outline: none;
+    color: white; cursor: pointer;
+    padding: 8px 16px; border-radius: 4px;
+    font-family: 'Orbitron', monospace;
+    font-size: 9px; letter-spacing: 2px;
+    transition: all 0.15s;
+  }
+  .intel-search-btn:hover { background: var(--blue-mid); box-shadow: 0 0 12px rgba(0,136,255,0.3); }
+
+  /* Engines pill row */
+  .intel-engines-row {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    padding: 6px 16px;
+    background: rgba(5,12,20,0.8);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .intel-engine-pill {
+    font-size: 9px; padding: 2px 8px;
+    border: 1px solid var(--border-bright);
+    color: var(--white-dim);
+    cursor: pointer; border-radius: 2px;
+    transition: all 0.1s; user-select: none;
+    letter-spacing: 1px;
+  }
+  .intel-engine-pill.on { background: var(--blue-dim); color: var(--cyan); border-color: var(--blue-mid); }
+  .intel-engine-pill:hover { border-color: var(--blue-mid); color: var(--white); }
+
+  /* Body */
+  .intel-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    overflow: hidden;
+  }
+  .intel-results-col {
+    overflow-y: auto;
+    padding: 12px 16px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-bright) #050505;
+  }
+  .intel-sidebar-col {
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 10px 12px;
+    background: var(--panel);
+    scrollbar-width: thin;
+  }
+
+  /* Result cards — adapted from idex */
+  .intel-result {
+    background: rgba(5,14,28,0.8);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-left: 3px solid var(--blue-dim);
+    transition: border-color 0.15s;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--white);
+  }
+  .intel-result:hover { border-left-color: var(--blue-bright); background: rgba(0,30,60,0.4); }
+  .intel-result h3 { font-size: 13px; color: var(--cyan); margin: 4px 0; font-weight:600; }
+  .intel-result a { color: var(--blue-bright); text-decoration: none; }
+  .intel-result a:hover { text-decoration: underline; color: var(--cyan); }
+  .intel-result p { color: var(--white-dim); font-size: 10px; margin-top: 4px; }
+  .intel-result strong { color: var(--blue-glow); }
+  .intel-result img { border-radius: 4px; border: 1px solid var(--border); }
+
+  .intel-placeholder {
+    color: var(--white-dim);
+    text-align: center;
+    padding: 40px 20px;
+    font-size: 11px;
+    line-height: 2;
+  }
+  .intel-placeholder .big { font-size: 32px; margin-bottom: 10px; }
+  .intel-commands { margin-top: 16px; font-size: 9px; }
+  .intel-cmd { display: inline-block; background: rgba(0,80,160,0.2); border: 1px solid var(--border-bright);
+    padding: 3px 8px; border-radius: 2px; margin: 3px; color: var(--cyan); letter-spacing:1px; cursor:pointer; }
+  .intel-cmd:hover { background: rgba(0,136,255,0.2); }
+
+  /* Sidebar quick links */
+  .intel-sidebar-header { font-family:'Orbitron',monospace; font-size:7px; letter-spacing:2px;
+    color:var(--blue-glow); margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border); }
+  .intel-quick-link { display:flex; align-items:center; gap:6px; padding:5px 0;
+    border-bottom:1px solid rgba(10,36,68,0.3); font-size:10px; }
+  .intel-quick-link a { color:var(--cyan); text-decoration:none; flex:1; }
+  .intel-quick-link a:hover { color:var(--white); }
+  .intel-quick-icon { font-size:12px; width:18px; text-align:center; }
+
+  /* Loading indicator */
+  .intel-loading { display:flex; align-items:center; gap:8px; color:var(--white-dim); font-size:10px; padding:10px; }
+  .intel-spinner { width:12px; height:12px; border:2px solid var(--border-bright);
+    border-top-color: var(--blue-bright); border-radius:50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Suggestions dropdown */
+  #intelSuggestions {
+    position: absolute;
+    top: 100%; left: 16px; right: 16px;
+    background: rgba(5,15,30,0.98);
+    border: 1px solid var(--border-bright);
+    border-top: none;
+    z-index: 10;
+    display: none;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  #intelSuggestions.show { display: block; }
+  .intel-sug-item { padding: 7px 14px; font-size:10px; color:var(--white-dim);
+    cursor:pointer; border-bottom:1px solid rgba(10,36,68,0.3); display:flex; align-items:center; gap:8px; }
+  .intel-sug-item:hover { background:rgba(0,80,160,0.12); color:var(--white); }
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ BOOT SCREEN ═══════════════ -->
+<div id="bootScreen">
+  <div class="login-grid-bg"></div>
+
+  <div class="boot-bios-header">
+    ESTALINGRADO CORP UNIFIED BOOT SYSTEM v2.4.1 &nbsp;|&nbsp; <span class="boot-ver">BUILD 20240312</span><br>
+    COPYRIGHT (C) ESTALINGRADO CORP. ALL RIGHTS RESERVED.<br>
+    ECTERM-X64 HARDWARE DETECTION IN PROGRESS...
+  </div>
+
+  <div class="boot-logo-wrap">
+    <img class="boot-logo-img" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="EC" onerror="this.style.display='none'">
+    <div class="boot-corp-name" id="bootCorpName">ESTALINGRADO</div>
+    <div class="boot-corp-sub">CORP &nbsp;·&nbsp; TERMINAL SYSTEM &nbsp;·&nbsp; SECURE BOOT</div>
+  </div>
+
+  <div class="boot-console" id="bootConsole"></div>
+
+  <div class="boot-progress-wrap">
+    <div class="boot-progress-label">
+      <span id="bootStatusLabel">INITIALIZING...</span>
+      <span id="bootPct">0%</span>
+    </div>
+    <div class="boot-progress-bar">
+      <div class="boot-progress-fill" id="bootFill"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
+<div id="loginScreen">
+  <div class="login-grid-bg"></div>
+  <div class="login-corner tl"></div>
+  <div class="login-corner tr"></div>
+  <div class="login-corner bl"></div>
+  <div class="login-corner br"></div>
+  <div class="login-hline top"></div>
+  <div class="login-hline bot"></div>
+
+  <div class="login-box">
+    <div class="login-logo-section">
+      <img class="login-logo-img" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="EC" onerror="this.style.display='none'">
+      <div class="login-corp-name">ESTALINGRADO</div>
+      <div class="login-corp-sub">CORP &nbsp;·&nbsp; SECURE TERMINAL ACCESS</div>
+    </div>
+
+    <div class="login-divider"></div>
+
+    <div class="login-panel" style="width:100%">
+      <div class="login-panel-title">// AUTENTICACION REQUERIDA //</div>
+
+      <div class="login-field">
+        <label class="login-label" for="loginUser">USUARIO</label>
+        <div class="login-input-wrap">
+          <div class="login-input-icon">&#9656;</div>
+          <input class="login-input" id="loginUser" type="text" placeholder="ID DE USUARIO" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="login-field">
+        <label class="login-label" for="loginPass">CONTRASENA</label>
+        <div class="login-input-wrap">
+          <div class="login-input-icon">&#9656;</div>
+          <input class="login-input" id="loginPass" type="password" placeholder="........" autocomplete="off">
+        </div>
+      </div>
+
+      <button class="login-btn" onclick="attemptLogin()">INICIAR SESION</button>
+      <div class="login-error" id="loginError"></div>
+    </div>
+
+    <div class="login-footer">
+      SISTEMA RESTRINGIDO &nbsp;&#183;&nbsp; ACCESO NO AUTORIZADO SERA REGISTRADO<br>
+      ESTALINGRADO CORP &nbsp;&#183;&nbsp; ECTERM v2.4.1 &nbsp;&#183;&nbsp; CLASIFICADO
+    </div>
+  </div>
+</div>
+
+<div class="terminal">
+
+  <!-- ═══ TOP BAR ═══ -->
+  <div class="topbar">
+    <div class="logo-wrap">
+      <img class="logo-img" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="EC" onerror="this.style.display='none'">
+      <span class="logo-text">ESTALINGRADO</span>
+    </div>
+
+    <div class="nav-tabs">
+      <div class="nav-tab active">MARKET</div>
+      <div class="nav-tab">ANALYTICS</div>
+      <div class="nav-tab">PORTFOLIO</div>
+      <div class="nav-tab">TRADING</div>
+      <div class="nav-tab">FOREX</div>
+      <div class="nav-tab">CYBERMAP</div>
+      <div class="nav-tab">INTEL</div>
+      <div class="nav-tab">SYSTEM</div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="live-label"><div class="live-dot"></div> LIVE</div>
+      <div class="live-clock" id="clockDisplay">--:--:--</div>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="main">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="panel-header">
+        <span class="panel-title">WATCHLIST</span>
+        <span class="panel-badge">14</span>
+      </div>
+
+      <!-- Logo grande -->
+      <div class="logo-large-wrap">
+        <img class="logo-large-img" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="EC" onerror="this.style.display='none'">
+        <div class="logo-large-text">ESTALINGRADO</div>
+        <div class="logo-sub">CORP // TERMINAL v2.4</div>
+      </div>
+
+      <div class="market-list" id="watchlist">
+        <!-- generado por JS -->
+      </div>
+
+      <!-- DIVISAS -->
+      <div class="panel-header" style="flex-shrink:0">
+        <span class="panel-title">💱 DIVISAS vs USD</span>
+        <span class="panel-badge" id="mktFxBadge" style="color:var(--green)">LIVE</span>
+      </div>
+      <div id="mktFxRows" style="flex-shrink:0;max-height:180px;overflow-y:auto;scrollbar-width:thin"></div>
+
+      <!-- METALES / ENERGÍA / AGRO -->
+      <div class="panel-header" style="flex-shrink:0">
+        <span class="panel-title">📊 MATERIAS PRIMAS</span>
+      </div>
+      <div id="mktCommodRows" style="flex:1;overflow-y:auto;scrollbar-width:thin"></div>
+    </div>
+
+    <!-- CENTER PANEL -->
+    <div class="center-panel">
+
+      <!-- Chart -->
+      <div class="chart-area">
+        <div class="chart-watermark">
+          <img src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+          <div class="chart-watermark-text">ESTALINGRADO</div>
+        </div>
+        <div class="chart-header">
+          <div>
+            <div class="chart-symbol-big" id="chartSymbol">BTC/USD</div>
+            <div class="chart-meta" id="chartMeta">CRYPTO · SPOT · 24H VOL: $42.8B</div>
+          </div>
+          <div style="text-align:right">
+            <div class="chart-price-big" id="chartPrice">67,482.30</div>
+            <div class="chart-change-big up" id="chartChange">▲ +1,234.50 (+1.86%)</div>
+          </div>
+        </div>
+        <canvas id="mainChart"></canvas>
+      </div>
+
+      <!-- Timeframe controls -->
+      <div class="chart-controls">
+        <div class="tf-btn">1m</div>
+        <div class="tf-btn">5m</div>
+        <div class="tf-btn">15m</div>
+        <div class="tf-btn">1H</div>
+        <div class="tf-btn active">4H</div>
+        <div class="tf-btn">1D</div>
+        <div class="tf-btn">1W</div>
+        <div class="tf-btn">1M</div>
+        <div class="chart-controls-right">
+          <div class="tf-btn">LINE</div>
+          <div class="tf-btn">CANDLE</div>
+          <div class="tf-btn">AREA</div>
+        </div>
+      </div>
+
+      <!-- Data grid -->
+      <div class="data-grid" id="dataGrid">
+        <!-- generado por JS -->
+      </div>
+
+      <!-- News -->
+      <div class="news-area">
+        <div class="news-header">
+          <img class="news-header-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="" onerror="this.style.display='none'">
+          <span class="news-title">EC INTEL FEED</span>
+          <span class="panel-badge" style="margin-left:auto">LIVE</span>
+        </div>
+        <div id="newsFeed">
+          <!-- generado por JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="panel-header">
+        <span class="panel-title">ORDER BOOK</span>
+      </div>
+
+      <!-- Order book -->
+      <div class="orderbook" id="orderbook">
+        <!-- generado por JS -->
+      </div>
+
+      <!-- Mini chart -->
+      <div class="mini-chart-area">
+        <div class="mini-chart-title">RSI (14) — MOMENTUM</div>
+        <canvas id="miniChart"></canvas>
+      </div>
+
+      <!-- EC watermark -->
+      <div class="ec-watermark-right">
+        <img src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="" onerror="this.style.display='none'">
+        <div class="ec-watermark-right-text">ESTALINGRADO CORP</div>
+      </div>
+
+      <div class="panel-header">
+        <span class="panel-title">POSITION SUMMARY</span>
+      </div>
+
+      <div class="positions-area" id="positionsSummary">
+        <!-- generado por JS -->
+      </div>
+    </div>
+
+
+  </div>
+
+  <!-- CYBER MAP PANEL — overlay dentro de .terminal -->
+  <div id="cyberMapPanel">
+    <div class="cmap-topbar">
+      <img class="cmap-topbar-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+      <span class="cmap-title">EC CYBERMAP // AMENAZAS GLOBALES EN TIEMPO REAL</span>
+      <div class="cmap-stats">
+        <div class="cmap-stat">
+          <div class="cmap-stat-label">ATAQUES/HR</div>
+          <div class="cmap-stat-val red" id="cmAtaquesHr">—</div>
+        </div>
+        <div class="cmap-stat">
+          <div class="cmap-stat-label">TOP ORIGEN</div>
+          <div class="cmap-stat-val" id="cmTopOrigen">—</div>
+        </div>
+        <div class="cmap-stat">
+          <div class="cmap-stat-label">TOP OBJETIVO</div>
+          <div class="cmap-stat-val red" id="cmTopTarget">—</div>
+        </div>
+        <div class="cmap-stat">
+          <div class="cmap-stat-label">FUENTE</div>
+          <div class="cmap-stat-val green">CF RADAR</div>
+        </div>
+      </div>
+    </div>
+    <div class="cmap-body">
+      <div class="cmap-canvas-wrap">
+        <canvas id="cyberMapCanvas"></canvas>
+        <div class="cmap-legend">
+          <div class="cmap-leg-item"><div class="cmap-leg-dot" style="background:#ff3344"></div>DDoS</div>
+          <div class="cmap-leg-item"><div class="cmap-leg-dot" style="background:#ff8800"></div>BRUTE FORCE</div>
+          <div class="cmap-leg-item"><div class="cmap-leg-dot" style="background:#00aaff"></div>SCAN</div>
+          <div class="cmap-leg-item"><div class="cmap-leg-dot" style="background:#aa44ff"></div>MALWARE</div>
+        </div>
+        <div class="cmap-watermark">
+          <img src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+          <span class="cmap-watermark-text">ESTALINGRADO CORP</span>
+        </div>
+        <div class="cmap-source">DATA: CLOUDFLARE RADAR API · LIVE</div>
+      </div>
+      <div class="cmap-sidebar">
+        <div class="cmap-sidebar-section">
+          <div class="cmap-sidebar-header">TOP ATACANTES</div>
+          <div id="cmAttackers"></div>
+        </div>
+        <div class="cmap-sidebar-section">
+          <div class="cmap-sidebar-header">TOP OBJETIVOS</div>
+          <div id="cmTargets"></div>
+        </div>
+        <div class="cmap-sidebar-header" style="position:sticky;top:0;z-index:1">EVENTOS LIVE</div>
+        <div class="cmap-feed" id="cmEventFeed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOREX & COMMODITIES PANEL -->
+  <div id="forexPanel">
+
+    <div class="fx-topbar">
+      <img class="fx-topbar-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+      <span class="fx-topbar-title">EC FOREX & COMMODITIES // DATOS EN TIEMPO REAL</span>
+      <div class="fx-updated">
+        <span class="fx-dot"></span>
+        LIVE · <span id="fxUpdated">—</span> · FUENTE: FRANKFURTER ECB + BINANCE
+      </div>
+    </div>
+
+    <!-- Strip de cotizaciones rápidas -->
+    <div class="fx-ticker-strip" id="fxTickerStrip"></div>
+
+    <div class="fx-body">
+
+      <!-- DIVISAS -->
+      <div class="fx-section">
+        <div class="fx-section-header">
+          <span class="fx-section-icon">💱</span>
+          <span class="fx-section-title">DIVISAS GLOBALES</span>
+          <span class="fx-section-sub">BASE: USD · ECB / FRANKFURTER</span>
+        </div>
+        <div class="fx-table">
+          <div class="fx-row header">
+            <div></div>
+            <div class="fx-hdr left">PAR</div>
+            <div class="fx-hdr">PRECIO</div>
+            <div class="fx-hdr">CAMBIO 24H</div>
+            <div class="fx-hdr">BASE</div>
+            <div class="fx-hdr">TENDENCIA</div>
+          </div>
+          <div id="fxCurrencyRows"></div>
+        </div>
+      </div>
+
+      <!-- METALES PRECIOSOS -->
+      <div class="fx-section">
+        <div class="fx-section-header">
+          <span class="fx-section-icon">🥇</span>
+          <span class="fx-section-title">METALES PRECIOSOS</span>
+          <span class="fx-section-sub">USD/OZ TROY · BINANCE + ECB</span>
+        </div>
+        <div class="fx-table">
+          <div class="fx-row header">
+            <div></div>
+            <div class="fx-hdr left">METAL</div>
+            <div class="fx-hdr">PRECIO USD</div>
+            <div class="fx-hdr">CAMBIO 24H</div>
+            <div class="fx-hdr">UNIDAD</div>
+            <div class="fx-hdr">TENDENCIA</div>
+          </div>
+          <div id="fxMetalsRows"></div>
+        </div>
+      </div>
+
+      <!-- ENERGÍA -->
+      <div class="fx-section">
+        <div class="fx-section-header">
+          <span class="fx-section-icon">⚡</span>
+          <span class="fx-section-title">ENERGÍA & PETRÓLEO</span>
+          <span class="fx-section-sub">FUTUROS · BINANCE / ECB</span>
+        </div>
+        <div class="fx-table">
+          <div class="fx-row header">
+            <div></div>
+            <div class="fx-hdr left">COMMODITY</div>
+            <div class="fx-hdr">PRECIO USD</div>
+            <div class="fx-hdr">CAMBIO 24H</div>
+            <div class="fx-hdr">UNIDAD</div>
+            <div class="fx-hdr">TENDENCIA</div>
+          </div>
+          <div id="fxEnergyRows"></div>
+        </div>
+      </div>
+
+      <!-- AGRO -->
+      <div class="fx-section">
+        <div class="fx-section-header">
+          <span class="fx-section-icon">🌾</span>
+          <span class="fx-section-title">MATERIAS PRIMAS AGRO</span>
+          <span class="fx-section-sub">FUTUROS CME / CBOT</span>
+        </div>
+        <div class="fx-table">
+          <div class="fx-row header">
+            <div></div>
+            <div class="fx-hdr left">COMMODITY</div>
+            <div class="fx-hdr">PRECIO USD</div>
+            <div class="fx-hdr">CAMBIO 24H</div>
+            <div class="fx-hdr">UNIDAD</div>
+            <div class="fx-hdr">TENDENCIA</div>
+          </div>
+          <div id="fxAgroRows"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- SYSTEM PANEL — overlay dentro de .terminal -->
+  <div id="systemPanel">
+    <div class="sys-topbar">
+      <img class="sys-topbar-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+      <span class="sys-topbar-title">EC SYSTEM // MERCADOS GLOBALES · DIVISAS · MATERIAS PRIMAS</span>
+      <div class="sys-time" id="sysTime">--:--:--</div>
+    </div>
+
+    <!-- Hero strip: divisas clave al tope -->
+    <div class="sys-hero">
+      <div class="sys-hero-cell">
+        <div class="sys-hero-label">USD / ARS</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="sys-hero-flag">🇦🇷</span>
+          <span class="sys-hero-price" id="sh-ARS">—</span>
+        </div>
+        <div class="sys-hero-chg" id="shc-ARS">—</div>
+        <div class="sys-hero-name">Peso Argentino</div>
+      </div>
+      <div class="sys-hero-cell">
+        <div class="sys-hero-label">USD / EUR</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="sys-hero-flag">🇪🇺</span>
+          <span class="sys-hero-price" id="sh-EUR">—</span>
+        </div>
+        <div class="sys-hero-chg" id="shc-EUR">—</div>
+        <div class="sys-hero-name">Euro</div>
+      </div>
+      <div class="sys-hero-cell">
+        <div class="sys-hero-label">USD / RUB</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="sys-hero-flag">🇷🇺</span>
+          <span class="sys-hero-price" id="sh-RUB">—</span>
+        </div>
+        <div class="sys-hero-chg" id="shc-RUB">—</div>
+        <div class="sys-hero-name">Rublo Ruso</div>
+      </div>
+      <div class="sys-hero-cell">
+        <div class="sys-hero-label">USD / CNY</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="sys-hero-flag">🇨🇳</span>
+          <span class="sys-hero-price" id="sh-CNY">—</span>
+        </div>
+        <div class="sys-hero-chg" id="shc-CNY">—</div>
+        <div class="sys-hero-name">Yuan Chino</div>
+      </div>
+      <div class="sys-hero-cell">
+        <div class="sys-hero-label">XAU / USD</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="sys-hero-flag">🥇</span>
+          <span class="sys-hero-price" id="sh-XAU">—</span>
+        </div>
+        <div class="sys-hero-chg" id="shc-XAU">—</div>
+        <div class="sys-hero-name">Oro (oz troy)</div>
+      </div>
+    </div>
+
+    <div class="sys-body">
+
+      <!-- DIVISAS -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">💱</span>
+          <span class="sys-card-title">DIVISAS GLOBALES</span>
+          <span class="sys-card-badge">ECB LIVE</span>
+        </div>
+        <div class="sys-card-body">
+          <div class="sys-row sys-header">
+            <div></div>
+            <div class="sys-hdr l">PAR</div>
+            <div class="sys-hdr">PRECIO</div>
+            <div class="sys-hdr">24H %</div>
+            <div class="sys-hdr">TREND</div>
+          </div>
+          <div id="sysCurrencyRows"></div>
+        </div>
+      </div>
+
+      <!-- METALES & CRYPTO -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">🥇</span>
+          <span class="sys-card-title">METALES & CRYPTO</span>
+          <span class="sys-card-badge">BINANCE WSS</span>
+        </div>
+        <div class="sys-card-body">
+          <div class="sys-row sys-header">
+            <div></div>
+            <div class="sys-hdr l">ACTIVO</div>
+            <div class="sys-hdr">USD</div>
+            <div class="sys-hdr">24H %</div>
+            <div class="sys-hdr">TREND</div>
+          </div>
+          <div id="sysMetalsRows"></div>
+        </div>
+      </div>
+
+      <!-- ENERGÍA -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">⚡</span>
+          <span class="sys-card-title">ENERGÍA</span>
+          <span class="sys-card-badge">FUTUROS</span>
+        </div>
+        <div class="sys-card-body">
+          <div class="sys-row sys-header">
+            <div></div>
+            <div class="sys-hdr l">COMMODITY</div>
+            <div class="sys-hdr">USD</div>
+            <div class="sys-hdr">24H %</div>
+            <div class="sys-hdr">TREND</div>
+          </div>
+          <div id="sysEnergyRows"></div>
+        </div>
+      </div>
+
+      <!-- OTRAS DIVISAS -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">🌐</span>
+          <span class="sys-card-title">DIVISAS EMERGENTES</span>
+          <span class="sys-card-badge">ECB / FX</span>
+        </div>
+        <div class="sys-card-body">
+          <div class="sys-row sys-header">
+            <div></div>
+            <div class="sys-hdr l">PAR</div>
+            <div class="sys-hdr">PRECIO</div>
+            <div class="sys-hdr">24H %</div>
+            <div class="sys-hdr">TREND</div>
+          </div>
+          <div id="sysEmergingRows"></div>
+        </div>
+      </div>
+
+      <!-- AGRO -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">🌾</span>
+          <span class="sys-card-title">MATERIAS PRIMAS AGRO</span>
+          <span class="sys-card-badge">CME/CBOT</span>
+        </div>
+        <div class="sys-card-body">
+          <div class="sys-row sys-header">
+            <div></div>
+            <div class="sys-hdr l">COMMODITY</div>
+            <div class="sys-hdr">USD</div>
+            <div class="sys-hdr">24H %</div>
+            <div class="sys-hdr">TREND</div>
+          </div>
+          <div id="sysAgroRows"></div>
+        </div>
+      </div>
+
+      <!-- RESUMEN GLOBAL -->
+      <div class="sys-card">
+        <div class="sys-card-header">
+          <span class="sys-card-icon">📊</span>
+          <span class="sys-card-title">RESUMEN EC INTEL</span>
+          <span class="sys-card-badge">AUTO</span>
+        </div>
+        <div class="sys-card-body" id="sysSummaryBody" style="padding:10px 12px;font-size:9px;line-height:1.9;color:var(--white-dim);">
+          Cargando datos de mercado...
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- INTEL / BUSCADOR PANEL -->
+  <div id="intelPanel">
+    <div class="intel-topbar">
+      <img class="intel-topbar-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+      <span class="intel-topbar-title">EC INTEL // BUSCADOR BAPHOMET PRO</span>
+      <span style="margin-left:auto;font-size:7px;color:var(--white-dim);letter-spacing:1px">Ctrl+K para enfocar · /ai /clima /noticias</span>
+    </div>
+
+    <div class="intel-search-wrap" style="position:relative">
+      <input id="intelQuery" type="text" placeholder="Buscar... prueba /ai, /clima Buenos Aires, /noticias, nombre de país, Pokémon, libro...">
+      <button class="intel-search-btn" onclick="intelSearch()">BUSCAR</button>
+      <div id="intelSuggestions"></div>
+    </div>
+
+    <div class="intel-engines-row" id="intelEngines"></div>
+
+    <div class="intel-body">
+      <div class="intel-results-col" id="intelResultsCol">
+        <div class="intel-placeholder">
+          <div class="big">🔍</div>
+          <div><strong style="color:var(--cyan)">EC INTEL SEARCH</strong></div>
+          <div style="color:var(--white-dim)">Baphomet Pro · Motor de búsqueda de Estalingrado Corp</div>
+          <div style="margin-top:14px;color:var(--white-dim);font-size:9px">
+            Busca en Wikipedia · GitHub · NPM · iTunes · PokeAPI · Gutenberg · Internet Archive<br>
+            Mapas + clima en tiempo real · Países · Arte · Buscadores externos
+          </div>
+          <div class="intel-commands">
+            <div style="color:var(--blue-glow);margin-bottom:6px;font-size:8px;letter-spacing:1px">COMANDOS ESPECIALES</div>
+            <span class="intel-cmd" onclick="intelFill('/ai ')">🤖 /ai</span>
+            <span class="intel-cmd" onclick="intelFill('/clima ')">🌤 /clima</span>
+            <span class="intel-cmd" onclick="intelFill('/noticias ')">📰 /noticias</span>
+            <span class="intel-cmd" onclick="intelFill('/traducir ')">🔤 /traducir</span>
+          </div>
+        </div>
+      </div>
+      <div class="intel-sidebar-col">
+        <div class="intel-sidebar-header">ACCESOS DIRECTOS</div>
+        <div id="intelQuickLinks"></div>
+        <div class="intel-sidebar-header" style="margin-top:16px">HISTORIAL</div>
+        <div id="intelHistory"></div>
+        <div style="margin-top:8px">
+          <button onclick="intelClearHistory()" style="font-size:8px;background:rgba(255,50,50,0.1);border:1px solid rgba(255,50,50,0.3);color:#ff6666;padding:4px 10px;cursor:pointer;border-radius:2px;letter-spacing:1px">LIMPIAR HISTORIAL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ BOTTOM BAR ═══ -->
+  <div class="bottombar">
+    <div style="overflow:hidden; flex:1; display:flex;">
+      <div class="ticker-track" id="tickerTrack">
+        <!-- generado por JS, duplicado para loop -->
+      </div>
+    </div>
+    <div class="cmd-bar">
+      <span class="cmd-prompt">EC&gt;</span>
+      <input class="cmd-input" id="cmdInput" placeholder="COMMAND..." spellcheck="false" autocomplete="off">
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────
+const LOGO = 'https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj';
+
+// Mapeo: símbolo display → {binanceSymbol, geckoId, tipo}
+const ASSET_CONFIG = [
+  { sym:'BTC/USD',  name:'Bitcoin',      binance:'BTCUSDT',  type:'crypto' },
+  { sym:'ETH/USD',  name:'Ethereum',     binance:'ETHUSDT',  type:'crypto' },
+  { sym:'SOL/USD',  name:'Solana',       binance:'SOLUSDT',  type:'crypto' },
+  { sym:'BNB/USD',  name:'BNB',          binance:'BNBUSDT',  type:'crypto' },
+  { sym:'XRP/USD',  name:'XRP',          binance:'XRPUSDT',  type:'crypto' },
+  { sym:'DOGE/USD', name:'Dogecoin',     binance:'DOGEUSDT', type:'crypto' },
+  { sym:'ADA/USD',  name:'Cardano',      binance:'ADAUSDT',  type:'crypto' },
+  { sym:'AVAX/USD', name:'Avalanche',    binance:'AVAXUSDT', type:'crypto' },
+  { sym:'BTC/USDT', name:'BTC Futures',  binance:'BTCUSDT',  type:'crypto' },
+  { sym:'ETH/BTC',  name:'ETH/BTC Pair', binance:'ETHBTC',   type:'crypto' },
+];
+
+// Datos en vivo — se llenan desde API
+let watchlistData = ASSET_CONFIG.map(a => ({
+  sym: a.sym, name: a.name, price: 0, chg: 0, open: 0, high: 0, low: 0, vol: 0,
+  binance: a.binance, type: a.type
+}));
+
+let selectedAssetIdx = 0;
+let klineData = []; // datos OHLCV para el gráfico
+let orderBookData = { asks: [], bids: [] };
+let wsStream = null;
+let wsOrderBook = null;
+
+// ─── WATCHLIST RENDER ─────────────────────────────────
+function renderWatchlist() {
+  const el = document.getElementById('watchlist');
+  el.innerHTML = watchlistData.map((d, i) => {
+    const sign = d.chg > 0 ? '+' : '';
+    const cls = d.chg > 0 ? 'up' : (d.chg < 0 ? 'down' : 'neutral');
+    const arrow = d.chg > 0 ? '▲' : (d.chg < 0 ? '▼' : '─');
+    const price = formatPrice(d.price, d.sym);
+    return `<div class="market-item ${i===selectedAssetIdx?'selected':''}" onclick="selectAsset(${i})">
+      <div>
+        <div class="mi-symbol">${d.sym}</div>
+        <div class="mi-name">${d.name}</div>
+      </div>
+      <div>
+        <div class="mi-price ${cls}">${price}</div>
+        <div class="mi-change ${cls}">${arrow} ${sign}${d.chg.toFixed(2)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function formatPrice(price, sym) {
+  if (!price || price === 0) return '---';
+  if (sym.includes('ETH/BTC')) return price.toFixed(5);
+  if (price < 0.01) return price.toFixed(6);
+  if (price < 1) return price.toFixed(4);
+  if (price < 10) return price.toFixed(3);
+  if (price < 1000) return price.toFixed(2);
+  return price.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function selectAsset(i) {
+  selectedAssetIdx = i;
+  document.querySelectorAll('.market-item').forEach((el, idx) => {
+    el.classList.toggle('selected', idx === i);
+  });
+  const d = watchlistData[i];
+  updateChartHeader(d);
+  updateDataGrid(d);
+  loadKlines(d.binance, currentTF);
+  connectOrderBook(d.binance);
+}
+
+// ─── CHART HEADER ─────────────────────────────────────
+function updateChartHeader(d) {
+  document.getElementById('chartSymbol').textContent = d.sym;
+  document.getElementById('chartMeta').textContent = d.name.toUpperCase() + ' · BINANCE SPOT · LIVE';
+  document.getElementById('chartPrice').textContent = formatPrice(d.price, d.sym);
+  const sign = d.chg >= 0 ? '+' : '';
+  const cls = d.chg >= 0 ? 'up' : 'down';
+  const arrow = d.chg >= 0 ? '▲' : '▼';
+  const el = document.getElementById('chartChange');
+  el.textContent = `${arrow} ${sign}${d.chg.toFixed(2)}%`;
+  el.className = 'chart-change-big ' + cls;
+  // Update price color
+  document.getElementById('chartPrice').className = 'chart-price-big ' + cls;
+}
+
+// ─── DATA GRID ────────────────────────────────────────
+function updateDataGrid(d) {
+  const volFmt = v => {
+    if (!v) return '---';
+    if (v > 1e9) return '$' + (v/1e9).toFixed(2) + 'B';
+    if (v > 1e6) return '$' + (v/1e6).toFixed(2) + 'M';
+    return '$' + v.toFixed(0);
+  };
+  const cells = [
+    { label:'OPEN 24H',    value: formatPrice(d.open, d.sym) },
+    { label:'HIGH 24H',    value: formatPrice(d.high, d.sym) },
+    { label:'LOW 24H',     value: formatPrice(d.low, d.sym)  },
+    { label:'PREV CLOSE',  value: formatPrice(d.open, d.sym) },
+    { label:'VOL 24H',     value: volFmt(d.vol * d.price)    },
+    { label:'VARIACION',   value: (d.chg >= 0 ? '+' : '') + d.chg.toFixed(2) + '%' },
+  ];
+  document.getElementById('dataGrid').innerHTML = cells.map(c =>
+    `<div class="data-cell">
+      <div class="dc-label">${c.label}</div>
+      <div class="dc-value">${c.value}</div>
+    </div>`
+  ).join('');
+}
+
+// ─── TICKER ───────────────────────────────────────────
+function renderTicker() {
+  const items = watchlistData.concat(watchlistData);
+  const track = document.getElementById('tickerTrack');
+  track.innerHTML = items.map(d => {
+    const sign = d.chg >= 0 ? '+' : '';
+    const cls = d.chg > 0 ? 'up' : (d.chg < 0 ? 'down' : 'neutral');
+    const arrow = d.chg > 0 ? '▲' : (d.chg < 0 ? '▼' : '─');
+    const price = formatPrice(d.price, d.sym);
+    return `<div class="ticker-item">
+      <img class="ticker-logo" src="${LOGO}" alt="">
+      <span class="ti-sym">${d.sym}</span>
+      <span class="ti-price">${price}</span>
+      <span class="ti-chg ${cls}">${arrow}${sign}${d.chg.toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+}
+
+// ─── ORDER BOOK RENDER ────────────────────────────────
+function renderOrderBook() {
+  const { asks, bids } = orderBookData;
+  if (!asks.length && !bids.length) return;
+
+  const top5asks = asks.slice(0, 5);
+  const top5bids = bids.slice(0, 5);
+  const maxVol = Math.max(...top5asks.map(r=>r[1]), ...top5bids.map(r=>r[1]));
+
+  let html = `<div class="ob-row ob-header"><span>PRECIO</span><span>CANTIDAD</span><span>TOTAL</span></div>`;
+
+  // ASKs en orden descendente (más alto arriba)
+  [...top5asks].reverse().forEach(r => {
+    const pct = maxVol > 0 ? (r[1]/maxVol*100).toFixed(0) : 0;
+    const total = (r[0] * r[1]).toFixed(0);
+    html += `<div class="ob-row">
+      <div class="ob-bar ask" style="width:${pct}%"></div>
+      <span class="ob-price-ask">${parseFloat(r[0]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+      <span class="ob-vol">${parseFloat(r[1]).toFixed(4)}</span>
+      <span class="ob-total">${parseInt(total).toLocaleString()}</span>
+    </div>`;
+  });
+
+  // Spread
+  if (top5asks.length && top5bids.length) {
+    const spread = (parseFloat(top5asks[0][0]) - parseFloat(top5bids[0][0])).toFixed(2);
+    html += `<div class="ob-row ob-spread-row">
+      <span class="ob-spread-label">SPREAD</span>
+      <span class="ob-spread-value" style="grid-column:2/4;text-align:right">${spread}</span>
+    </div>`;
+  }
+
+  // BIDs
+  top5bids.forEach(r => {
+    const pct = maxVol > 0 ? (r[1]/maxVol*100).toFixed(0) : 0;
+    const total = (r[0] * r[1]).toFixed(0);
+    html += `<div class="ob-row">
+      <div class="ob-bar bid" style="width:${pct}%"></div>
+      <span class="ob-price-bid">${parseFloat(r[0]).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+      <span class="ob-vol">${parseFloat(r[1]).toFixed(4)}</span>
+      <span class="ob-total">${parseInt(total).toLocaleString()}</span>
+    </div>`;
+  });
+
+  document.getElementById('orderbook').innerHTML = html;
+}
+
+// ─── POSITIONS ────────────────────────────────────────
+const positions = [
+  { label:'TOTAL P&L',    value:'+$14,832.40',  cls:'up'      },
+  { label:'DIARIO',       value:'+$2,441.10',   cls:'up'      },
+  { label:'BALANCE',      value:'$284,550.00',  cls:''        },
+  { label:'MARGEN USADO', value:'32.4%',         cls:''        },
+  { label:'MARGEN LIBRE', value:'$192,340',      cls:''        },
+  { label:'POSICIONES',   value:'7 OPEN',        cls:'neutral' },
+  { label:'ORDENES PEND.',value:'3 LIMIT',       cls:'neutral' },
+  { label:'BETA PORT.',   value:'1.24',          cls:''        },
+  { label:'VAR (95%)',    value:'-$8,200',       cls:'down'    },
+  { label:'SHARPE',       value:'1.87',          cls:'up'      },
+];
+
+function renderPositions() {
+  document.getElementById('positionsSummary').innerHTML = positions.map(p =>
+    `<div class="pos-row">
+      <span class="pos-label">${p.label}</span>
+      <span class="pos-value ${p.cls||''}">${p.value}</span>
+    </div>`
+  ).join('');
+}
+
+// ─── NEWS ─────────────────────────────────────────────
+const newsData = [
+  { time:'14:23', tag:'MACRO',    src:'EC INTEL',  headline:'Fed mantiene tasas: Powell señala datos mixtos en inflacion y empleo para Q2' },
+  { time:'14:11', tag:'CRYPTO',   src:'COINDESK',  headline:'Bitcoin consolida sobre soporte clave; volumen en futuros CME alcanza máximo semanal' },
+  { time:'13:58', tag:'EQUITIES', src:'BLOOMBERG', headline:'NVIDIA reporta ingresos récord por demanda de chips IA; guia Q3 supera expectativas' },
+  { time:'13:44', tag:'FOREX',    src:'EC INTEL',  headline:'DXY continúa fortalecimiento; EUR/USD testea soporte 1.0830 en sesion europea' },
+  { time:'13:30', tag:'ENERGY',   src:'OPEC+',     headline:'OPEC+ extiende recortes de produccion hasta fin de Q3; crudo reacciona al alza' },
+  { time:'13:15', tag:'LATAM',    src:'EC INTEL',  headline:'Argentina: BCRA acumula reservas netas positivas por tercer mes consecutivo' },
+  { time:'12:58', tag:'MACRO',    src:'BLS',       headline:'CPI EEUU mes-a-mes: +0.3% vs 0.4% esperado — favorable para escenario de cortes' },
+  { time:'12:40', tag:'CRYPTO',   src:'COINDESK',  headline:'Flujos ETF Bitcoin spot superan $500M; BlackRock lidera con $312M de entradas netas' },
+];
+
+function renderNews() {
+  document.getElementById('newsFeed').innerHTML = newsData.map(n =>
+    `<div class="news-item">
+      <div class="news-time">${n.time}</div>
+      <div>
+        <div class="news-headline">${n.headline}</div>
+        <div class="news-source"><span class="news-tag">${n.tag}</span>${n.src}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+
+// ─── BINANCE WEBSOCKET — TICKER STREAM ───────────────
+// Suscribe a todos los pares en un solo stream combinado
+function connectPriceStream() {
+  const streams = ASSET_CONFIG
+    .filter(a => a.type === 'crypto')
+    .map(a => a.binance.toLowerCase() + '@miniTicker')
+    .join('/');
+
+  const url = `wss://stream.binance.com:9443/stream?streams=${streams}`;
+
+  if (wsStream) { try { wsStream.close(); } catch(e){} }
+
+  wsStream = new WebSocket(url);
+
+  wsStream.onmessage = (evt) => {
+    const msg = JSON.parse(evt.data);
+    const ticker = msg.data;
+    if (!ticker) return;
+
+    const sym = ticker.s; // e.g. "BTCUSDT"
+    const idx = watchlistData.findIndex(d => d.binance === sym);
+    if (idx < 0) return;
+
+    const price = parseFloat(ticker.c);
+    const open  = parseFloat(ticker.o);
+    const high  = parseFloat(ticker.h);
+    const low   = parseFloat(ticker.l);
+    const vol   = parseFloat(ticker.v);
+    const chg   = open > 0 ? ((price - open) / open * 100) : 0;
+
+    watchlistData[idx].price = price;
+    watchlistData[idx].chg   = chg;
+    watchlistData[idx].open  = open;
+    watchlistData[idx].high  = high;
+    watchlistData[idx].low   = low;
+    watchlistData[idx].vol   = vol;
+
+    renderWatchlist();
+    renderTicker();
+
+    // Si es el activo seleccionado, actualizar header y grid
+    if (idx === selectedAssetIdx) {
+      updateChartHeader(watchlistData[idx]);
+      updateDataGrid(watchlistData[idx]);
+    }
+  };
+
+  wsStream.onclose = () => {
+    // Reconectar en 3s
+    setTimeout(connectPriceStream, 3000);
+  };
+
+  wsStream.onerror = () => {
+    wsStream.close();
+  };
+}
+
+// ─── BINANCE WEBSOCKET — ORDER BOOK ──────────────────
+function connectOrderBook(symbol) {
+  if (wsOrderBook) { try { wsOrderBook.close(); } catch(e){} }
+  orderBookData = { asks: [], bids: [] };
+
+  const url = `wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@depth10@100ms`;
+  wsOrderBook = new WebSocket(url);
+
+  wsOrderBook.onmessage = (evt) => {
+    const data = JSON.parse(evt.data);
+    orderBookData.asks = data.asks || [];
+    orderBookData.bids = data.bids || [];
+    renderOrderBook();
+  };
+
+  wsOrderBook.onclose = () => {
+    // Reconectar si el activo sigue siendo el mismo
+    const curSym = watchlistData[selectedAssetIdx].binance;
+    if (curSym === symbol) setTimeout(() => connectOrderBook(symbol), 3000);
+  };
+}
+
+// ─── BINANCE REST — KLINES / OHLCV ───────────────────
+let currentTF = '4h';
+const TF_MAP = {
+  '1m':'1m','5m':'5m','15m':'15m','1H':'1h','4H':'4h','1D':'1d','1W':'1w','1M':'1M'
+};
+
+async function loadKlines(symbol, tf) {
+  currentTF = tf;
+  try {
+    const interval = TF_MAP[tf] || '4h';
+    const resp = await fetch(
+      `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=120`
+    );
+    const raw = await resp.json();
+    // [openTime, open, high, low, close, volume, ...]
+    klineData = raw.map(k => ({
+      t: k[0], o: parseFloat(k[1]), h: parseFloat(k[2]),
+      l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+    }));
+    drawMainChart();
+    drawMiniChart();
+  } catch(e) {
+    console.error('Klines error:', e);
+  }
+}
+
+// ─── CHARTS ───────────────────────────────────────────
+function drawMainChart() {
+  const canvas = document.getElementById('mainChart');
+  if (!canvas.offsetWidth) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * devicePixelRatio;
+  canvas.height = canvas.offsetHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+
+  const data = klineData.length > 0
+    ? klineData.map(k => k.c)
+    : (() => { const d=[65000]; for(let i=1;i<120;i++) d.push(Math.max(1,d[i-1]+(Math.random()-.48)*600)); return d; })();
+
+  const min = Math.min(...data) * 0.998;
+  const max = Math.max(...data) * 1.002;
+  const scaleY = v => H - ((v - min) / (max - min)) * H * 0.9 - H * 0.05;
+  const scaleX = i => (i / (data.length - 1)) * W;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(10,36,68,0.8)';
+  ctx.lineWidth = 0.5;
+  for (let i = 1; i < 5; i++) {
+    const y = (H/5)*i;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+  for (let i = 1; i < 8; i++) {
+    const x = (W/8)*i;
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+  }
+
+  // Price labels on right
+  ctx.fillStyle = 'rgba(122,173,204,0.5)';
+  ctx.font = `${8 * devicePixelRatio / devicePixelRatio}px Share Tech Mono`;
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const val = min + (max-min)*(i/4);
+    const y = scaleY(val);
+    ctx.fillText(val.toFixed(val > 100 ? 0 : 4), W - 4, y - 2);
+  }
+
+  // Up/down color based on trend
+  const isUp = data[data.length-1] >= data[0];
+  const lineColor = isUp ? '#00ff88' : '#ff3344';
+  const areaColor0 = isUp ? 'rgba(0,255,136,0.2)' : 'rgba(255,51,68,0.2)';
+  const areaColor1 = isUp ? 'rgba(0,180,80,0.04)' : 'rgba(255,51,68,0.04)';
+
+  // Area fill
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, areaColor0);
+  grad.addColorStop(0.7, areaColor1);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+  ctx.beginPath();
+  ctx.moveTo(scaleX(0), H);
+  data.forEach((v, i) => ctx.lineTo(scaleX(i), scaleY(v)));
+  ctx.lineTo(scaleX(data.length-1), H);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    if (i === 0) ctx.moveTo(scaleX(i), scaleY(v));
+    else ctx.lineTo(scaleX(i), scaleY(v));
+  });
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = lineColor;
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Last point dot
+  const lx = scaleX(data.length-1), ly = scaleY(data[data.length-1]);
+  ctx.beginPath();
+  ctx.arc(lx, ly, 4, 0, Math.PI*2);
+  ctx.fillStyle = lineColor;
+  ctx.shadowColor = lineColor;
+  ctx.shadowBlur = 12;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Horizontal line at last price
+  ctx.beginPath();
+  ctx.setLineDash([4,4]);
+  ctx.strokeStyle = lineColor.replace(')', ',0.4)').replace('rgb', 'rgba');
+  ctx.lineWidth = 0.5;
+  ctx.moveTo(0, ly); ctx.lineTo(W, ly);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function computeRSI(closes, period=14) {
+  if (closes.length < period + 1) return closes.map(() => 50);
+  const rsi = [];
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i-1];
+    if (d > 0) gains += d; else losses -= d;
+  }
+  let avgG = gains/period, avgL = losses/period;
+  rsi.push(100 - 100/(1 + avgG/avgL));
+  for (let i = period+1; i < closes.length; i++) {
+    const d = closes[i] - closes[i-1];
+    const g = d > 0 ? d : 0;
+    const l = d < 0 ? -d : 0;
+    avgG = (avgG*(period-1)+g)/period;
+    avgL = (avgL*(period-1)+l)/period;
+    rsi.push(avgL === 0 ? 100 : 100 - 100/(1+avgG/avgL));
+  }
+  // Pad start
+  while (rsi.length < closes.length) rsi.unshift(50);
+  return rsi;
+}
+
+function drawMiniChart() {
+  const canvas = document.getElementById('miniChart');
+  if (!canvas.offsetWidth) return;
+  canvas.width = canvas.offsetWidth * devicePixelRatio;
+  canvas.height = 50 * devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const W = canvas.offsetWidth, H = 50;
+
+  const closes = klineData.length > 0
+    ? klineData.map(k => k.c)
+    : Array.from({length:60}, (_,i) => 50+10*Math.sin(i/5));
+  const rsi = computeRSI(closes.slice(-60));
+
+  const scaleY = v => H - (v/100)*H*0.85 - H*0.05;
+  const scaleX = i => (i/(rsi.length-1))*W;
+
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle='rgba(255,50,50,0.06)';
+  ctx.fillRect(0, scaleY(100), W, scaleY(70)-scaleY(100));
+  ctx.fillStyle='rgba(0,255,100,0.06)';
+  ctx.fillRect(0, scaleY(30), W, H-scaleY(30));
+
+  [30,50,70].forEach(level => {
+    ctx.beginPath();
+    ctx.strokeStyle = level===50?'rgba(0,100,200,0.4)':'rgba(100,100,100,0.3)';
+    ctx.lineWidth=0.5;
+    ctx.setLineDash(level===50?[]:[3,3]);
+    ctx.moveTo(0,scaleY(level)); ctx.lineTo(W,scaleY(level));
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+
+  ctx.beginPath();
+  rsi.forEach((v,i)=>{
+    if(i===0) ctx.moveTo(scaleX(i),scaleY(v));
+    else ctx.lineTo(scaleX(i),scaleY(v));
+  });
+  const lastRSI=rsi[rsi.length-1];
+  const rsiColor=lastRSI>70?'#ff3344':(lastRSI<30?'#00ff88':'#0088ff');
+  ctx.strokeStyle=rsiColor; ctx.lineWidth=1.2; ctx.stroke();
+
+  // RSI value label
+  ctx.fillStyle=rsiColor; ctx.font='7px Share Tech Mono'; ctx.textAlign='right';
+  ctx.fillText('RSI '+lastRSI.toFixed(1), W-2, 10);
+}
+
+// ─── CLOCK ────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const utcStr = now.toISOString().slice(11,19);
+  const off = -now.getTimezoneOffset();
+  const sign = off >= 0 ? '+' : '-';
+  const h = String(Math.floor(Math.abs(off)/60)).padStart(2,'0');
+  document.getElementById('clockDisplay').textContent =
+    `${utcStr} UTC${sign}${h}`;
+}
+
+// ─── NAV TABS ─────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    this.classList.add('active');
+    const tabName = this.textContent.trim();
+    // Ocultar todos los overlays
+    hideCyberMap();
+    hideForexPanel();
+    hideSystemPanel();
+    hideIntelPanel();
+    if      (tabName === 'CYBERMAP') showCyberMap();
+    else if (tabName === 'FOREX')    showForexPanel();
+    else if (tabName === 'SYSTEM')   showSystemPanel();
+    else if (tabName === 'INTEL')    showIntelPanel();
+  });
+});
+
+// TF buttons
+document.querySelectorAll('.tf-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    if (this.closest('.chart-controls-right')) return;
+    document.querySelectorAll('.tf-btn:not(.chart-controls-right .tf-btn)')
+      .forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+    const tf = this.textContent.trim();
+    const sym = watchlistData[selectedAssetIdx].binance;
+    loadKlines(sym, tf);
+  });
+});
+
+// CMD input
+document.getElementById('cmdInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const cmd = this.value.trim().toUpperCase();
+    this.value = '';
+    if (cmd) {
+      const idx = watchlistData.findIndex(d =>
+        d.sym.includes(cmd) || d.name.toUpperCase().includes(cmd) || d.binance.includes(cmd)
+      );
+      if (idx >= 0) selectAsset(idx);
+    }
+  }
+});
+
+
+// ═══════════════════════════════════════════════
+//  CYBER MAP MODULE — v3 (Canvas + GeoJSON)
+// ═══════════════════════════════════════════════
+let cyberMapActive = false;
+let cyberAnimFrame = null;
+let cyberArcs      = [];
+let cyberPings     = [];
+let cyberMapInited = false;
+let worldGeoReady  = false;
+let geoPathCache   = null;   // ImageBitmap del mapa base
+let lastCMapW = 0, lastCMapH = 0;
+
+// ─── País data ──────────────────────────────────
+const CM_COORDS = {
+  CN:[35.86,104.19],US:[37.09,-95.71],RU:[61.52,105.31],DE:[51.16,10.45],
+  NL:[52.13,5.29],  BR:[-14.23,-51.92],KR:[35.90,127.76],IN:[20.59,78.96],
+  FR:[46.22,2.21],  GB:[55.37,-3.43], JP:[36.20,138.25],UA:[48.37,31.16],
+  ID:[-0.78,113.92],VN:[14.05,108.27],SG:[1.35,103.81], TW:[23.69,120.96],
+  PL:[51.91,19.14], CA:[56.13,-106.34],AU:[-25.27,133.77],AR:[-38.41,-63.61],
+  TR:[38.96,35.24], MX:[23.63,-102.55],TH:[15.87,100.99],EC:[-1.83,-78.18],
+  HK:[22.39,114.10],PH:[12.87,121.77], IR:[32.42,53.68], PE:[-9.18,-75.01],
+  BD:[23.68,90.35], RO:[45.94,24.96],  ZA:[-30.55,22.93],NG:[9.08,8.67],
+  IT:[41.87,12.56], ES:[40.46,-3.74],  SE:[60.12,18.64], NO:[60.47,8.46],
+  FI:[61.92,25.74], CH:[46.81,8.22],   AT:[47.51,14.55], BE:[50.50,4.46],
+  CZ:[49.81,15.47], HU:[47.16,19.50],  PT:[39.39,-8.22], GR:[39.07,21.82],
+  IL:[31.04,34.85], SA:[23.88,45.07],  AE:[23.42,53.84], PK:[30.37,69.34],
+  MM:[16.87,96.19], MY:[4.21,101.97],  CL:[-35.67,-71.54],CO:[4.57,-74.29],
+};
+const CM_FLAGS = {
+  CN:'🇨🇳',US:'🇺🇸',RU:'🇷🇺',DE:'🇩🇪',NL:'🇳🇱',BR:'🇧🇷',KR:'🇰🇷',IN:'🇮🇳',
+  FR:'🇫🇷',GB:'🇬🇧',JP:'🇯🇵',UA:'🇺🇦',ID:'🇮🇩',VN:'🇻🇳',SG:'🇸🇬',TW:'🇹🇼',
+  PL:'🇵🇱',CA:'🇨🇦',AU:'🇦🇺',AR:'🇦🇷',TR:'🇹🇷',MX:'🇲🇽',TH:'🇹🇭',EC:'🇪🇨',
+  HK:'🇭🇰',PH:'🇵🇭',IR:'🇮🇷',PE:'🇵🇪',BD:'🇧🇩',RO:'🇷🇴',IT:'🇮🇹',ES:'🇪🇸',
+};
+const CM_NAMES = {
+  CN:'China',US:'EE.UU.',RU:'Rusia',DE:'Alemania',NL:'Países Bajos',
+  BR:'Brasil',KR:'Corea Sur',IN:'India',FR:'Francia',GB:'Reino Unido',
+  JP:'Japón',UA:'Ucrania',ID:'Indonesia',VN:'Vietnam',SG:'Singapur',
+  TW:'Taiwán',PL:'Polonia',CA:'Canadá',AU:'Australia',AR:'Argentina',
+  TR:'Turquía',MX:'México',TH:'Tailandia',EC:'Ecuador',HK:'Hong Kong',
+  PH:'Filipinas',IR:'Irán',PE:'Perú',BD:'Bangladesh',RO:'Rumania',
+  IT:'Italia',ES:'España',SE:'Suecia',NO:'Noruega',FI:'Finlandia',
+};
+const ATYPES  = ['DDOS','SCAN','BRUTE','RANSOMWARE','BOTNET','APT'];
+const ACOLORS = {DDOS:'#ff2233',SCAN:'#00aaff',BRUTE:'#ff8800',RANSOMWARE:'#ff44aa',BOTNET:'#ffdd00',APT:'#aa44ff'};
+const AINTENSITY = {DDOS:1.0,SCAN:0.6,BRUTE:0.75,RANSOMWARE:0.9,BOTNET:0.8,APT:1.0};
+
+let cfData = {
+  attackers:[
+    {code:'BD',pct:'14.2'},{code:'EC',pct:'11.8'},{code:'ID',pct:'10.4'},
+    {code:'AR',pct:'9.1'}, {code:'HK',pct:'8.7'}, {code:'UA',pct:'7.3'},
+    {code:'VN',pct:'6.9'},{code:'TW',pct:'6.2'}, {code:'SG',pct:'5.8'},
+    {code:'RU',pct:'5.1'},{code:'CN',pct:'4.6'}, {code:'PE',pct:'3.9'},
+  ],
+  targets:[
+    {code:'US',pct:'22.1'},{code:'CN',pct:'14.4'},{code:'DE',pct:'9.8'},
+    {code:'GB',pct:'8.3'}, {code:'FR',pct:'7.1'}, {code:'RU',pct:'6.4'},
+    {code:'KR',pct:'5.9'},{code:'JP',pct:'5.2'}, {code:'BR',pct:'4.7'},
+    {code:'CA',pct:'3.8'},{code:'AU',pct:'3.2'}, {code:'IN',pct:'2.9'},
+  ]
+};
+
+// Live attack counter (increments each frame)
+let totalAttacks = 47100000;
+let attacksThisSession = 0;
+
+// ─── Projection ──────────────────────────────────
+// Natural Earth-ish projection (simplified)
+function project(lat, lon, W, H) {
+  // Equirectangular with slight vertical squeeze to match NE look
+  const x = (lon + 180) / 360 * W;
+  const y = (90 - lat) / 180 * H;
+  return [x, y];
+}
+
+// ─── Draw world base to offscreen canvas ─────────
+// Uses a detailed polygon dataset of continents / major countries
+const WORLD_POLYS = [
+  // Groenlandia
+  {fill:'#0a2040',stroke:'#0d4080',pts:[[76,-73],[83,-30],[83,15],[75,25],[70,25],[65,15],[60,-45],[65,-55],[70,-65],[76,-73]]},
+  // Islandia
+  {fill:'#0a2040',stroke:'#0d4080',pts:[[63,-24],[66,-14],[65,-13],[63,-18],[63,-24]]},
+  // América del Norte — costa este y oeste detalladas
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [71,-156],[71,-141],[69,-141],[68,-135],[61,-142],[60,-148],[57,-153],[55,-160],[54,-165],[56,-170],[60,-165],[63,-170],[68,-166],[71,-156]
+  ]},
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [49,-124],[47,-124],[46,-124],[44,-124],[42,-124],[37,-122],[35,-121],[34,-120],[32,-117],[32,-114],
+    [31,-110],[28,-105],[26,-98],[25,-98],[24,-106],[22,-106],[20,-106],[19,-104],[17,-101],[16,-98],
+    [15,-92],[15,-87],[16,-85],[19,-87],[21,-90],[21,-87],[22,-84],[24,-82],[25,-81],[26,-80],
+    [30,-81],[33,-80],[35,-76],[37,-76],[39,-76],[41,-72],[43,-70],[44,-68],[45,-67],[47,-68],[48,-70],
+    [49,-67],[49,-64],[47,-53],[47,-53],[50,-55],[53,-56],[56,-60],[58,-64],[60,-64],[63,-68],[64,-64],
+    [65,-60],[67,-58],[68,-55],[70,-56],[70,-65],[68,-66],[67,-73],[69,-75],[71,-76],[71,-78],[68,-80],
+    [65,-83],[62,-82],[60,-82],[58,-78],[56,-76],[55,-80],[55,-85],[58,-88],[60,-90],[60,-95],[60,-100],
+    [60,-106],[62,-110],[65,-114],[68,-116],[70,-118],[70,-124],[68,-130],[65,-133],[62,-133],[59,-136],
+    [57,-136],[55,-132],[53,-130],[50,-127],[49,-124]
+  ]},
+  // América Central y Caribe (simplificado)
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [11,-85],[10,-84],[9,-83],[9,-79],[9,-76],[10,-75],[11,-74],[12,-72],[14,-61],[16,-62],
+    [18,-68],[19,-70],[20,-75],[22,-80],[23,-82],[24,-83],[22,-88],[21,-90],[17,-92],[16,-90],[15,-88],
+    [13,-87],[11,-86],[11,-85]
+  ]},
+  // América del Sur detallada
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [10,-62],[10,-60],[8,-61],[6,-61],[4,-53],[3,-51],[2,-51],[1,-50],[0,-50],
+    [-1,-48],[-3,-43],[-5,-35],[-8,-35],[-10,-37],[-13,-38],[-15,-39],[-18,-39],[-20,-40],
+    [-23,-43],[-25,-48],[-28,-48],[-30,-50],[-33,-52],[-35,-57],[-38,-58],[-40,-62],
+    [-42,-64],[-45,-65],[-48,-65],[-51,-69],[-53,-70],[-55,-67],[-55,-65],[-53,-68],
+    [-50,-73],[-47,-73],[-45,-73],[-42,-73],[-38,-72],[-35,-72],[-30,-71],[-25,-70],
+    [-20,-70],[-18,-70],[-15,-76],[-12,-77],[-8,-80],[-5,-80],[-3,-80],[0,-78],
+    [2,-77],[5,-76],[7,-77],[8,-72],[7,-68],[4,-67],[2,-60],[1,-56],[1,-53],[3,-52],
+    [5,-53],[7,-58],[8,-60],[10,-62]
+  ]},
+  // Europa occidental detallada
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [71,28],[70,20],[68,15],[66,14],[65,14],[63,10],[60,5],[58,7],[57,8],[56,10],
+    [55,10],[55,15],[57,18],[58,19],[60,18],[62,15],[63,20],[65,25],[68,24],[70,24],[71,28]
+  ]},
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [55,10],[55,15],[54,18],[53,20],[52,20],[51,22],[50,20],[49,18],[48,17],[47,18],
+    [46,13],[45,14],[44,15],[43,16],[41,15],[40,18],[38,16],[37,9],[36,5],[37,3],
+    [40,3],[42,3],[44,4],[47,2],[49,2],[50,2],[51,2],[52,5],[54,10],[55,10]
+  ]},
+  // Escandinavia
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [71,28],[70,28],[68,28],[66,25],[65,24],[63,20],[62,15],[60,18],[58,19],[57,18],
+    [55,15],[55,10],[56,10],[58,7],[60,5],[62,6],[63,8],[65,14],[66,14],[68,15],[70,20],[71,28]
+  ]},
+  // África detallada
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [37,10],[37,20],[37,30],[37,35],[37,42],[30,43],[24,38],[18,42],[12,43],[5,40],
+    [0,42],[-5,40],[-10,38],[-12,40],[-15,35],[-18,25],[-22,17],[-25,15],[-30,17],
+    [-32,18],[-34,20],[-34,25],[-30,30],[-28,32],[-26,33],[-25,34],[-22,34],[-18,35],
+    [-15,36],[-10,38],[-5,39],[0,40],[5,40],[10,38],[15,36],[18,35],[22,36],[25,35],
+    [30,32],[33,27],[37,25],[37,15],[37,10]
+  ]},
+  // Asia — Rusia occidental
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [71,28],[71,50],[71,70],[71,100],[71,130],[71,141],[68,141],[65,141],
+    [62,141],[60,130],[58,120],[57,115],[53,108],[50,100],[48,90],[46,85],
+    [44,80],[42,78],[40,70],[40,60],[40,50],[42,46],[44,44],[47,40],[50,36],
+    [52,30],[55,25],[57,22],[60,24],[63,28],[65,28],[68,26],[71,28]
+  ]},
+  // Asia central y sur
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [40,50],[40,60],[40,70],[42,78],[44,80],[46,85],[48,90],[50,100],[48,100],
+    [45,105],[43,110],[40,115],[38,118],[36,120],[35,120],[32,118],[28,115],
+    [24,115],[20,110],[16,110],[12,108],[8,104],[4,102],[2,104],[0,104],
+    [-3,106],[0,108],[3,100],[5,100],[8,78],[12,78],[18,72],[22,68],[26,62],
+    [28,58],[30,50],[32,46],[34,44],[36,40],[38,36],[40,38],[40,50]
+  ]},
+  // China / Corea / Japón
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [53,108],[50,120],[48,130],[45,130],[43,132],[42,132],[40,130],[38,122],
+    [36,122],[32,122],[28,120],[24,120],[22,114],[20,110],[24,110],[28,115],
+    [32,118],[36,120],[38,118],[40,115],[43,110],[45,105],[48,100],[50,100],
+    [53,100],[53,108]
+  ]},
+  // Japón (isla principal)
+  {fill:'#061a30',stroke:'#0a3060',pts:[[45,142],[42,141],[38,141],[33,130],[31,131],[33,136],[36,138],[40,141],[42,143],[45,142]]},
+  // India
+  {fill:'#061a30',stroke:'#0a3060',pts:[[28,72],[28,78],[22,68],[18,72],[12,78],[8,78],[8,80],[12,80],[18,84],[22,88],[24,90],[28,95],[32,96],[34,75],[30,72],[28,72]]},
+  // Sudeste asiático
+  {fill:'#061a30',stroke:'#0a3060',pts:[[18,100],[16,104],[12,108],[8,104],[4,102],[2,104],[2,110],[6,116],[10,120],[14,120],[16,110],[20,106],[22,100],[18,100]]},
+  // Australia
+  {fill:'#061a30',stroke:'#0a3060',pts:[
+    [-14,126],[-14,136],[-14,140],[-16,136],[-18,142],[-24,152],[-28,154],[-32,152],
+    [-36,150],[-38,148],[-36,140],[-34,136],[-32,132],[-34,124],[-30,116],[-24,114],
+    [-22,116],[-18,124],[-14,126]
+  ]},
+  // Nueva Zelanda
+  {fill:'#061a30',stroke:'#0a3060',pts:[[-36,174],[-38,176],[-44,172],[-46,170],[-44,168],[-40,172],[-36,174]]},
+];
+
+// Major city nodes for visual density
+const CITY_NODES = [
+  // Asia
+  [39.9,116.4,'Beijing',2.5],[31.2,121.5,'Shanghai',2.5],[37.6,126.9,'Seoul',2],[35.7,139.7,'Tokyo',2.5],
+  [22.3,114.1,'Hong Kong',2],[1.3,103.8,'Singapore',2],[13.7,100.5,'Bangkok',1.5],[21.0,105.8,'Hanoi',1.5],
+  [28.7,77.1,'Delhi',2],[19.0,72.8,'Mumbai',1.8],[23.7,90.4,'Dhaka',1.5],[31.5,74.3,'Lahore',1.5],
+  [35.7,51.4,'Tehran',1.8],[24.7,46.7,'Riyadh',1.5],[25.2,55.3,'Dubai',1.5],
+  // Europa
+  [48.8,2.3,'Paris',2.5],[51.5,-0.1,'London',2.5],[52.5,13.4,'Berlin',2],[41.9,12.5,'Rome',2],
+  [40.4,-3.7,'Madrid',2],[48.2,16.4,'Vienna',1.5],[52.4,16.9,'Warsaw',1.5],[59.9,10.7,'Oslo',1.5],
+  [59.3,18.1,'Stockholm',1.5],[50.1,8.7,'Frankfurt',2],[51.9,4.5,'Rotterdam',2],[50.8,4.4,'Brussels',1.5],
+  // América del Norte
+  [40.7,-74.0,'New York',3],[37.8,-122.4,'San Francisco',2.5],[34.0,-118.2,'Los Angeles',2.5],
+  [41.9,-87.6,'Chicago',2],[29.8,-95.4,'Houston',2],[47.6,-122.3,'Seattle',2],
+  [43.7,-79.4,'Toronto',2],[45.5,-73.6,'Montreal',1.5],[19.4,-99.1,'Mexico City',2],
+  // América del Sur
+  [-23.5,-46.6,'São Paulo',2.5],[-34.6,-58.4,'Buenos Aires',2],[-12.0,-77.0,'Lima',1.8],[-33.5,-70.7,'Santiago',1.8],
+  [4.7,-74.1,'Bogotá',1.5],[-0.2,-78.5,'Quito',1.5],
+  // Oceanía
+  [-33.9,151.2,'Sydney',2],[-37.8,144.9,'Melbourne',2],
+  // África
+  [30.1,31.2,'Cairo',2],[6.5,3.4,'Lagos',1.5],[-26.2,28.0,'Johannesburg',1.8],[33.9,9.6,'Tunis',1.3],
+];
+
+function drawWorldBase(ctx, W, H) {
+  // Background — deep ocean
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#000c18');
+  bgGrad.addColorStop(1, '#000408');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle lat/lon grid
+  ctx.strokeStyle = 'rgba(0,60,120,0.12)';
+  ctx.lineWidth = 0.5;
+  for (let lat = -90; lat <= 90; lat += 15) {
+    ctx.beginPath();
+    const [,y] = project(lat, -180, W, H);
+    ctx.moveTo(0, y); ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  for (let lon = -180; lon <= 180; lon += 15) {
+    ctx.beginPath();
+    const [x] = project(0, lon, W, H);
+    ctx.moveTo(x, 0); ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  // Tropic / equator lines
+  [[0,'rgba(0,100,200,0.18)'],[23.5,'rgba(0,70,140,0.1)'],[-23.5,'rgba(0,70,140,0.1)']].forEach(([lat,c])=>{
+    const [,y] = project(lat, 0, W, H);
+    ctx.beginPath(); ctx.strokeStyle = c; ctx.lineWidth = lat===0?0.8:0.4;
+    ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  });
+
+  // Continents / countries
+  WORLD_POLYS.forEach(poly => {
+    if (!poly.pts || poly.pts.length < 3) return;
+    ctx.beginPath();
+    poly.pts.forEach(([lat, lon], i) => {
+      const [x, y] = project(lat, lon, W, H);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+
+    // Inner glow fill
+    const cx = poly.pts.reduce((s,[lat,lon])=>s+project(lat,lon,W,H)[0],0)/poly.pts.length;
+    const cy = poly.pts.reduce((s,[lat,lon])=>s+project(lat,lon,W,H)[1],0)/poly.pts.length;
+    const r = 80;
+    const landGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    landGrad.addColorStop(0, 'rgba(0,50,100,0.65)');
+    landGrad.addColorStop(1, 'rgba(0,25,55,0.55)');
+    ctx.fillStyle = landGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(0,120,200,0.28)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  });
+
+  // City nodes — subtle infrastructure dots
+  CITY_NODES.forEach(([lat,lon,,size]) => {
+    const [x,y] = project(lat,lon,W,H);
+    // Outer ring
+    ctx.beginPath(); ctx.arc(x,y,size*1.8,0,Math.PI*2);
+    ctx.fillStyle = 'rgba(0,100,200,0.08)'; ctx.fill();
+    // Inner dot
+    ctx.beginPath(); ctx.arc(x,y,size*0.6,0,Math.PI*2);
+    ctx.fillStyle = 'rgba(0,150,255,0.35)'; ctx.fill();
+  });
+
+  // Atmospheric glow at edges
+  const atmoGrad = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.4, W/2,H/2,Math.max(W,H)*0.7);
+  atmoGrad.addColorStop(0,'rgba(0,0,0,0)');
+  atmoGrad.addColorStop(1,'rgba(0,0,0,0.45)');
+  ctx.fillStyle = atmoGrad;
+  ctx.fillRect(0,0,W,H);
+}
+
+// ─── Attack data ─────────────────────────────────
+async function fetchCFRadar() {
+  try {
+    const now = new Date(), ago = new Date(now-24*3600000);
+    const fmt = d=>d.toISOString().slice(0,16);
+    // Try Cloudflare Radar public API (no key for basic endpoints)
+    const r = await fetch(
+      `https://api.cloudflare.com/client/v4/radar/attacks/layer3/top/locations/origin?dateStart=${fmt(ago)}&dateEnd=${fmt(now)}&limit=12&format=json`,
+      {headers:{'Accept':'application/json'}}
+    );
+    if (r.ok) {
+      const d = await r.json();
+      if (d.result?.top_0?.length) {
+        cfData.attackers = d.result.top_0.map(x=>({code:x.clientCountryAlpha2,pct:parseFloat(x.value).toFixed(1)}));
+      }
+    }
+  } catch(e) { /* use defaults */ }
+  updateCyberSidebar();
+  document.getElementById('cmAtaquesHr').textContent = '5,376';
+  document.getElementById('cmTopOrigen').textContent = CM_NAMES[cfData.attackers[0]?.code]||'—';
+  document.getElementById('cmTopTarget').textContent  = CM_NAMES[cfData.targets[0]?.code]||'—';
+}
+
+function updateCyberSidebar() {
+  document.getElementById('cmAttackers').innerHTML = cfData.attackers.slice(0,7).map((c,i)=>`
+    <div class="cmap-country-row">
+      <span class="cmap-rank">${i+1}</span>
+      <span class="cmap-flag">${CM_FLAGS[c.code]||'🌐'}</span>
+      <span class="cmap-cname">${CM_NAMES[c.code]||c.code}</span>
+      <span class="cmap-bar-wrap"><span class="cmap-bar-fill" style="width:${parseFloat(c.pct)/15*100}%;background:#ff2233"></span></span>
+      <span class="cmap-cval">${c.pct}%</span>
+    </div>`).join('');
+  document.getElementById('cmTargets').innerHTML = cfData.targets.slice(0,7).map((c,i)=>`
+    <div class="cmap-country-row">
+      <span class="cmap-rank">${i+1}</span>
+      <span class="cmap-flag">${CM_FLAGS[c.code]||'🌐'}</span>
+      <span class="cmap-cname">${CM_NAMES[c.code]||c.code}</span>
+      <span class="cmap-bar-wrap"><span class="cmap-bar-fill" style="width:${parseFloat(c.pct)/25*100}%;background:#ffaa00"></span></span>
+      <span class="cmap-cval tgt">${c.pct}%</span>
+    </div>`).join('');
+}
+
+// ─── Arc spawner ──────────────────────────────────
+function spawnArc() {
+  const srcs = cfData.attackers.filter(c=>CM_COORDS[c.code]);
+  const tgts  = cfData.targets.filter(c=>CM_COORDS[c.code]);
+  if (!srcs.length || !tgts.length) return;
+
+  const srcW = srcs.map((_,i)=>Math.max(1,srcs.length-i));
+  const tgtW = tgts.map((_,i)=>Math.max(1,tgts.length-i));
+  const pickW = (arr,w)=>{ const tot=w.reduce((a,b)=>a+b,0); let r=Math.random()*tot; for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i];}return arr[0]; };
+
+  const src = pickW(srcs,srcW);
+  const tgt = pickW(tgts,tgtW);
+  if (src.code === tgt.code) return;
+
+  const type = ATYPES[Math.floor(Math.random()*ATYPES.length)];
+  const col  = ACOLORS[type];
+  const intensity = AINTENSITY[type];
+  const speed = (0.003 + Math.random()*0.009) * intensity;
+
+  cyberArcs.push({
+    src: src.code, tgt: tgt.code,
+    sLL: CM_COORDS[src.code], tLL: CM_COORDS[tgt.code],
+    type, col, speed, intensity,
+    progress: 0,
+    fade: 1,
+    trailPts: [],
+    id: Math.random(),
+  });
+
+  addEvent(type, src.code, tgt.code);
+  attacksThisSession++;
+}
+
+function addEvent(type, src, tgt) {
+  const feed = document.getElementById('cmEventFeed');
+  if (!feed) return;
+  const now = new Date();
+  const t = now.toTimeString().slice(0,8);
+  const d = document.createElement('div');
+  d.className='cmap-event';
+  d.innerHTML=`<span class="cmap-event-time">${t}</span><span class="cmap-event-type ${type.toLowerCase()}">${type}</span><span class="cmap-event-src">${CM_FLAGS[src]||''} ${CM_NAMES[src]||src}</span><span class="cmap-event-arr">→</span><span class="cmap-event-tgt">${CM_FLAGS[tgt]||''} ${CM_NAMES[tgt]||tgt}</span>`;
+  feed.insertBefore(d, feed.firstChild);
+  while(feed.children.length>80) feed.removeChild(feed.lastChild);
+}
+
+// ─── Cubic bezier point ───────────────────────────
+function bezier(t, p0, p1, p2, p3) {
+  const u=1-t;
+  return u*u*u*p0 + 3*u*u*t*p1 + 3*u*t*t*p2 + t*t*t*p3;
+}
+
+// ─── Render arcs ──────────────────────────────────
+function renderArcs(ctx, W, H) {
+  const dead = [];
+
+  cyberArcs.forEach(arc => {
+    arc.progress += arc.speed;
+    if (arc.progress > 1.0) arc.fade -= 0.06;
+    if (arc.fade <= 0) { dead.push(arc.id); return; }
+
+    const t = Math.min(arc.progress, 1.0);
+
+    const [x1,y1] = project(arc.sLL[0],arc.sLL[1],W,H);
+    const [x2,y2] = project(arc.tLL[0],arc.tLL[1],W,H);
+
+    // Control points for cubic bezier — arc height proportional to distance
+    const dist = Math.hypot(x2-x1,y2-y1);
+    const midX = (x1+x2)/2, midY = (y1+y2)/2;
+    const height = -dist * 0.45;
+    // Perpendicular
+    const dx=x2-x1,dy=y2-y1, len=Math.hypot(dx,dy)||1;
+    const nx=-dy/len, ny=dx/len;
+    const cp1x = x1 + dx*0.25 + nx*height*0.5;
+    const cp1y = y1 + dy*0.25 + ny*height*0.5;
+    const cp2x = x1 + dx*0.75 + nx*height*0.5;
+    const cp2y = y1 + dy*0.75 + ny*height*0.5;
+
+    // Build trail of points along the bezier
+    const STEPS = 60;
+    const pts=[];
+    for(let i=0;i<=STEPS*t;i++){
+      const u=i/STEPS;
+      pts.push([bezier(u,x1,cp1x,cp2x,x2), bezier(u,y1,cp1y,cp2y,y2)]);
+    }
+    if(pts.length<2) return;
+
+    // Parse hex color
+    const hex=arc.col.replace('#','');
+    const r=parseInt(hex.slice(0,2),16);
+    const g=parseInt(hex.slice(2,4),16);
+    const b=parseInt(hex.slice(4,6),16);
+
+    const alpha = arc.fade * arc.intensity;
+
+    // Glow layer (wide, dim)
+    ctx.save();
+    ctx.shadowColor = arc.col;
+    ctx.shadowBlur  = 8;
+    ctx.strokeStyle = `rgba(${r},${g},${b},${alpha*0.25})`;
+    ctx.lineWidth   = 4;
+    ctx.beginPath();
+    pts.forEach(([px,py],i)=>i===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+    ctx.stroke();
+
+    // Core line
+    ctx.strokeStyle = `rgba(${r},${g},${b},${alpha*0.85})`;
+    ctx.lineWidth   = 1.2;
+    ctx.shadowBlur  = 4;
+    ctx.beginPath();
+    pts.forEach(([px,py],i)=>i===0?ctx.moveTo(px,py):ctx.lineTo(px,py));
+    ctx.stroke();
+    ctx.restore();
+
+    // Moving head
+    if(pts.length>0){
+      const [hx,hy]=pts[pts.length-1];
+      // Outer pulse
+      ctx.save();
+      ctx.beginPath(); ctx.arc(hx,hy,5,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${r},${g},${b},${alpha*0.15})`; ctx.fill();
+      // Inner bright dot
+      ctx.shadowColor=arc.col; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.arc(hx,hy,2.5,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${r},${g},${b},${alpha})`; ctx.fill();
+      ctx.restore();
+    }
+
+    // Impact burst at target
+    if(arc.progress>0.9 && arc.progress<1.05){
+      const [tx2,ty2]=project(arc.tLL[0],arc.tLL[1],W,H);
+      const bProgress=(arc.progress-0.9)/0.15;
+      const bAlpha=(1-bProgress)*alpha;
+      const bSize=16*bProgress;
+      ctx.save();
+      ctx.shadowColor=arc.col; ctx.shadowBlur=20;
+      // Rings
+      for(let ring=0;ring<3;ring++){
+        ctx.beginPath();
+        ctx.arc(tx2,ty2,bSize*(0.4+ring*0.3),0,Math.PI*2);
+        ctx.strokeStyle=`rgba(${r},${g},${b},${bAlpha*(0.8-ring*0.25)})`;
+        ctx.lineWidth=1.5-ring*0.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Source pulse dot
+    const [sx,sy]=project(arc.sLL[0],arc.sLL[1],W,H);
+    const pulse = 0.5+0.5*Math.sin(Date.now()*0.008+arc.id*10);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(sx,sy,3+pulse,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${r},${g},${b},${alpha*0.3})`; ctx.fill();
+    ctx.shadowColor=arc.col; ctx.shadowBlur=6;
+    ctx.beginPath(); ctx.arc(sx,sy,1.8,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${r},${g},${b},${alpha*0.9})`; ctx.fill();
+    ctx.restore();
+  });
+
+  cyberArcs = cyberArcs.filter(a=>!dead.includes(a.id));
+}
+
+// ─── Attacker / target country highlights ─────────
+function renderCountryHighlights(ctx, W, H) {
+  // Draw pulsing rings on attacker countries
+  cfData.attackers.slice(0,8).forEach((c,i)=>{
+    const coord=CM_COORDS[c.code]; if(!coord) return;
+    const [x,y]=project(coord[0],coord[1],W,H);
+    const pulse=0.5+0.5*Math.sin(Date.now()*0.003+i*1.2);
+    const size=5+parseFloat(c.pct)*0.4;
+
+    ctx.save();
+    // Outer ring
+    ctx.beginPath(); ctx.arc(x,y,size*(1+pulse*0.3),0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,34,51,${0.12+pulse*0.08})`; ctx.lineWidth=1; ctx.stroke();
+    // Inner fill
+    ctx.beginPath(); ctx.arc(x,y,size*0.5,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,34,51,${0.4+pulse*0.2})`; ctx.fill();
+    ctx.shadowColor='#ff2233'; ctx.shadowBlur=8;
+    ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2);
+    ctx.fillStyle='#ff4444'; ctx.fill();
+    ctx.restore();
+  });
+
+  // Target countries — amber
+  cfData.targets.slice(0,8).forEach((c,i)=>{
+    const coord=CM_COORDS[c.code]; if(!coord) return;
+    const [x,y]=project(coord[0],coord[1],W,H);
+    const pulse=0.5+0.5*Math.sin(Date.now()*0.0025+i*0.9+3);
+    const size=4+parseFloat(c.pct)*0.3;
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x,y,size*(1+pulse*0.25),0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,170,0,${0.1+pulse*0.06})`; ctx.lineWidth=1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x,y,size*0.45,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,170,0,${0.35+pulse*0.15})`; ctx.fill();
+    ctx.shadowColor='#ffaa00'; ctx.shadowBlur=6;
+    ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2);
+    ctx.fillStyle='#ffcc44'; ctx.fill();
+    ctx.restore();
+  });
+}
+
+// ─── Scan effect overlay (subtle moving particles) ─
+let scanParticles = Array.from({length:40},()=>({
+  x:Math.random(), y:Math.random(),
+  vx:(Math.random()-0.5)*0.0004, vy:(Math.random()-0.5)*0.0002,
+  life:Math.random(), speed:0.001+Math.random()*0.003
+}));
+
+function renderParticles(ctx, W, H) {
+  scanParticles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.life += p.speed;
+    if(p.life>1||p.x<0||p.x>1||p.y<0||p.y>1){
+      p.x=Math.random(); p.y=Math.random(); p.life=0;
+      p.vx=(Math.random()-0.5)*0.0004; p.vy=(Math.random()-0.5)*0.0002;
+    }
+    const a=Math.sin(p.life*Math.PI)*0.4;
+    ctx.beginPath(); ctx.arc(p.x*W, p.y*H, 0.8, 0, Math.PI*2);
+    ctx.fillStyle=`rgba(0,150,255,${a})`; ctx.fill();
+  });
+}
+
+// ─── Attack counter display ───────────────────────
+function renderCounter(ctx, W, H) {
+  const n = totalAttacks + attacksThisSession;
+  ctx.save();
+  ctx.font = `bold 10px 'Share Tech Mono'`;
+  ctx.fillStyle = 'rgba(0,170,255,0.4)';
+  ctx.textAlign = 'left';
+  ctx.fillText(`TOTAL ATAQUES 2025: ${n.toLocaleString()}`, 10, H-10);
+  ctx.restore();
+}
+
+// ─── Main loop ────────────────────────────────────
+let cmBaseCache = null;
+
+function cyberMapLoop() {
+  if (!cyberMapActive) return;
+  cyberAnimFrame = requestAnimationFrame(cyberMapLoop);
+
+  const canvas = document.getElementById('cyberMapCanvas');
+  const wrap   = canvas.parentElement;
+  const W = wrap.offsetWidth, H = wrap.offsetHeight;
+  if (!W || !H) return;
+
+  // Resize canvas if needed
+  if (W !== lastCMapW || H !== lastCMapH) {
+    canvas.width  = W * devicePixelRatio;
+    canvas.height = H * devicePixelRatio;
+    lastCMapW = W; lastCMapH = H;
+    cmBaseCache = null;
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+  // Regen base if needed
+  if (!cmBaseCache) {
+    const off = document.createElement('canvas');
+    off.width  = W * devicePixelRatio;
+    off.height = H * devicePixelRatio;
+    const octx = off.getContext('2d');
+    octx.scale(devicePixelRatio, devicePixelRatio);
+    drawWorldBase(octx, W, H);
+    cmBaseCache = off;
+  }
+
+  ctx.drawImage(cmBaseCache, 0, 0, W, H);
+
+  renderParticles(ctx, W, H);
+  renderCountryHighlights(ctx, W, H);
+  renderArcs(ctx, W, H);
+  renderCounter(ctx, W, H);
+
+  // Spawn arcs at variable rate
+  const rate = 0.06;
+  if (Math.random() < rate && cyberArcs.length < 25) spawnArc();
+}
+
+function initCyberMap() {
+  if (cyberMapInited) return;
+  cyberMapInited = true;
+  fetchCFRadar();
+  setInterval(fetchCFRadar, 5*60*1000);
+  updateCyberSidebar();
+  setTimeout(()=>{ for(let i=0;i<8;i++) setTimeout(spawnArc,i*300); },400);
+}
+
+function showCyberMap() {
+  cyberMapActive = true;
+  document.getElementById('cyberMapPanel').classList.add('active');
+  initCyberMap();
+  cmBaseCache = null;
+  lastCMapW = 0; lastCMapH = 0;
+  cyberMapLoop();
+}
+
+function hideCyberMap() {
+  cyberMapActive = false;
+  document.getElementById('cyberMapPanel').classList.remove('active');
+  if (cyberAnimFrame) { cancelAnimationFrame(cyberAnimFrame); cyberAnimFrame=null; }
+}
+
+
+// ═══════════════════════════════════════════════
+//  FOREX & COMMODITIES MODULE
+// ═══════════════════════════════════════════════
+
+// ── Definición de instrumentos ───────────────────
+const FX_CURRENCIES = [
+  { sym:'ARS', flag:'🇦🇷', name:'Peso Argentino',   full:'Argentine Peso',   base:'1 USD =', inv:true  },
+  { sym:'EUR', flag:'🇪🇺', name:'Euro',              full:'Euro / Eurozone',  base:'1 USD =', inv:true  },
+  { sym:'RUB', flag:'🇷🇺', name:'Rublo Ruso',        full:'Russian Ruble',    base:'1 USD =', inv:true  },
+  { sym:'CNY', flag:'🇨🇳', name:'Yuan Chino',         full:'Chinese Renminbi', base:'1 USD =', inv:true  },
+  { sym:'GBP', flag:'🇬🇧', name:'Libra Esterlina',   full:'British Pound',    base:'1 USD =', inv:true  },
+  { sym:'JPY', flag:'🇯🇵', name:'Yen Japonés',        full:'Japanese Yen',     base:'1 USD =', inv:true  },
+  { sym:'BRL', flag:'🇧🇷', name:'Real Brasileño',    full:'Brazilian Real',   base:'1 USD =', inv:true  },
+  { sym:'CAD', flag:'🇨🇦', name:'Dólar Canadiense',  full:'Canadian Dollar',  base:'1 USD =', inv:true  },
+];
+
+const FX_METALS = [
+  { sym:'XAUUSDT', flag:'🥇', name:'Oro',      full:'Gold Spot',    unit:'oz troy', binance:true  },
+  { sym:'XAGUSDT', flag:'🥈', name:'Plata',    full:'Silver Spot',  unit:'oz troy', binance:false },
+  { sym:'BTCUSDT', flag:'₿',  name:'Bitcoin',  full:'BTC / USD',    unit:'BTC',     binance:true  },
+  { sym:'ETHUSDT', flag:'Ξ',  name:'Ethereum', full:'ETH / USD',    unit:'ETH',     binance:true  },
+];
+
+const FX_ENERGY = [
+  { sym:'oil',   flag:'🛢',  name:'Petróleo WTI', full:'Crude Oil WTI',  unit:'barril',   binance:false },
+  { sym:'brent', flag:'⛽',  name:'Brent',        full:'Brent Crude Oil', unit:'barril',   binance:false },
+  { sym:'gas',   flag:'🔥',  name:'Gas Natural',  full:'Natural Gas',     unit:'MMBtu',    binance:false },
+  { sym:'BNBUSDT', flag:'🔶', name:'BNB',         full:'BNB / USD',       unit:'BNB',      binance:true  },
+];
+
+const FX_AGRO = [
+  { sym:'wheat',   flag:'🌾', name:'Trigo',      full:'Wheat Futures',    unit:'bushel',  binance:false },
+  { sym:'corn',    flag:'🌽', name:'Maíz',       full:'Corn Futures',     unit:'bushel',  binance:false },
+  { sym:'soy',     flag:'🫘', name:'Soja',       full:'Soybean Futures',  unit:'bushel',  binance:false },
+  { sym:'coffee',  flag:'☕', name:'Café',       full:'Coffee C Futures', unit:'lb',      binance:false },
+  { sym:'sugar',   flag:'🍬', name:'Azúcar',     full:'Sugar #11',        unit:'lb',      binance:false },
+  { sym:'copper',  flag:'🔶', name:'Cobre',      full:'Copper Futures',   unit:'lb',      binance:false },
+];
+
+// ── Estado de precios ──────────────────────────────
+let fxData = {
+  currencies: {},   // sym → {rate, prev, chg, history:[]}
+  metals:     {},
+  energy:     {},
+  agro:       {},
+};
+
+// Valores de referencia (últimos conocidos) para fallback y simulación realista
+const FX_REFERENCE = {
+  // Divisas (cuántos por 1 USD)
+  ARS:1048.5, EUR:0.923, RUB:89.4, CNY:7.24, GBP:0.788, JPY:151.2, BRL:4.97, CAD:1.366,
+  MXN:17.2, INR:83.1, TRY:32.4, ZAR:18.8, KRW:1330, AUD:1.53,
+  // Metales
+  XAUUSDT:3220, XAGUSDT:32.5, BTCUSDT:83000, ETHUSDT:1900, BNBUSDT:610,
+  // Energía (referencias; no están en Binance)
+  oil:61.5, brent:65.2, gas:2.14,
+  // Agro
+  wheat:540, corn:448, soy:1020, coffee:290, sugar:18.4, copper:4.55,
+};
+
+// Historial de precios para mini sparklines
+const FX_HISTORY_LEN = 20;
+function initHistory() {
+  const allKeys = [
+    ...FX_CURRENCIES.map(c=>c.sym),
+    ...FX_METALS.map(c=>c.sym),
+    ...FX_ENERGY.map(c=>c.sym),
+    ...FX_AGRO.map(c=>c.sym),
+  ];
+  allKeys.forEach(k => {
+    const ref = FX_REFERENCE[k] || 1;
+    const hist = [];
+    for(let i=0;i<FX_HISTORY_LEN;i++){
+      hist.push(ref*(0.97+Math.random()*0.06));
+    }
+    fxData.currencies[k] = fxData.currencies[k] || {};
+    fxData.currencies[k].history = hist;
+  });
+}
+
+// ── Frankfurter API — divisas ──────────────────────
+async function fetchForex() {
+  try {
+    const syms = FX_CURRENCIES.map(c=>c.sym).join(',');
+    const url = `https://api.frankfurter.dev/v2/rates?base=USD&quotes=${syms}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    if (!d || !d[0]) return;
+    const rates = d[0].rates || d[0];
+    FX_CURRENCIES.forEach(c => {
+      const rate = rates[c.sym];
+      if (!rate) return;
+      const prev = fxData.currencies[c.sym]?.rate || rate;
+      const chg  = prev ? ((rate-prev)/prev*100) : 0;
+      if(!fxData.currencies[c.sym]) fxData.currencies[c.sym]={history:[]};
+      fxData.currencies[c.sym].rate = rate;
+      fxData.currencies[c.sym].prev = prev;
+      fxData.currencies[c.sym].chg  = chg;
+      fxData.currencies[c.sym].history = fxData.currencies[c.sym].history || [];
+      fxData.currencies[c.sym].history.push(rate);
+      if(fxData.currencies[c.sym].history.length > FX_HISTORY_LEN)
+        fxData.currencies[c.sym].history.shift();
+    });
+  } catch(e) {
+    // Fallback: usar referencia + variación simulada pequeña
+    FX_CURRENCIES.forEach(c => {
+      const ref = FX_REFERENCE[c.sym];
+      const prev = fxData.currencies[c.sym]?.rate || ref;
+      const rate = prev * (1 + (Math.random()-0.5)*0.001);
+      if(!fxData.currencies[c.sym]) fxData.currencies[c.sym]={history:[]};
+      fxData.currencies[c.sym].rate = rate;
+      fxData.currencies[c.sym].chg  = (Math.random()-0.5)*0.3;
+      fxData.currencies[c.sym].history = fxData.currencies[c.sym].history || [];
+      fxData.currencies[c.sym].history.push(rate);
+      if(fxData.currencies[c.sym].history.length > FX_HISTORY_LEN)
+        fxData.currencies[c.sym].history.shift();
+    });
+  }
+}
+
+// ── Binance REST — metales disponibles en Binance ───
+async function fetchBinanceFX() {
+  const binanceSyms = [
+    ...FX_METALS.filter(m=>m.binance).map(m=>m.sym),
+    ...FX_ENERGY.filter(e=>e.binance).map(e=>e.sym),
+  ];
+  if(!binanceSyms.length) return;
+  try {
+    const symsJson = JSON.stringify(binanceSyms);
+    const r = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${encodeURIComponent(symsJson)}`);
+    const arr = await r.json();
+    arr.forEach(t => {
+      const sym = t.symbol;
+      const price = parseFloat(t.lastPrice);
+      const chg   = parseFloat(t.priceChangePercent);
+      const prev  = fxData.metals[sym]?.rate || price;
+      // Almacenar en la categoría correcta
+      ['metals','energy'].forEach(cat => {
+        const list = cat==='metals' ? FX_METALS : FX_ENERGY;
+        if(list.find(m=>m.sym===sym)) {
+          if(!fxData[cat][sym]) fxData[cat][sym]={history:[]};
+          fxData[cat][sym].rate = price;
+          fxData[cat][sym].chg  = chg;
+          fxData[cat][sym].history.push(price);
+          if(fxData[cat][sym].history.length > FX_HISTORY_LEN)
+            fxData[cat][sym].history.shift();
+        }
+      });
+    });
+  } catch(e) {}
+}
+
+// ── Simulación realista para commodities sin API libre ──
+function simulateCommodities() {
+  const simulate = (store, items) => {
+    items.forEach(item => {
+      const ref = FX_REFERENCE[item.sym];
+      if(!store[item.sym]) store[item.sym] = {
+        rate: ref, chg: 0,
+        history: Array.from({length:FX_HISTORY_LEN},()=>ref*(0.97+Math.random()*0.06))
+      };
+      if(store[item.sym].rate && !item.binance) {
+        // Pequeña variación aleatoria simulando precio de futuros
+        const drift = (Math.random()-0.49) * 0.0015;
+        const prev = store[item.sym].rate;
+        store[item.sym].rate = Math.max(ref*0.7, prev*(1+drift));
+        store[item.sym].chg  = ((store[item.sym].rate - ref)/ref*100);
+        store[item.sym].history.push(store[item.sym].rate);
+        if(store[item.sym].history.length > FX_HISTORY_LEN)
+          store[item.sym].history.shift();
+      }
+    });
+  };
+  simulate(fxData.metals, FX_METALS);
+  simulate(fxData.energy, FX_ENERGY);
+  simulate(fxData.agro,   FX_AGRO);
+}
+
+// ── Mini sparkline canvas ──────────────────────────
+function drawSparkline(canvas, history, color) {
+  if(!canvas || !history || history.length < 2) return;
+  const W = canvas.offsetWidth || 70, H = canvas.offsetHeight || 28;
+  canvas.width  = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  ctx.clearRect(0,0,W,H);
+  const min = Math.min(...history), max = Math.max(...history);
+  const range = max-min || 1;
+  const sx = i => (i/(history.length-1))*W;
+  const sy = v => H - ((v-min)/range)*(H-4) - 2;
+  const hex = color.replace('#','');
+  const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+  // Area
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,`rgba(${r},${g},${b},0.2)`);
+  grad.addColorStop(1,`rgba(${r},${g},${b},0)`);
+  ctx.beginPath();
+  ctx.moveTo(sx(0),H);
+  history.forEach((v,i)=>ctx.lineTo(sx(i),sy(v)));
+  ctx.lineTo(sx(history.length-1),H);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  // Line
+  ctx.beginPath();
+  history.forEach((v,i)=>i===0?ctx.moveTo(sx(i),sy(v)):ctx.lineTo(sx(i),sy(v)));
+  ctx.strokeStyle=color; ctx.lineWidth=1.2;
+  ctx.shadowColor=color; ctx.shadowBlur=3;
+  ctx.stroke(); ctx.shadowBlur=0;
+}
+
+// ── Formatear precio ───────────────────────────────
+function fmtFx(v, sym) {
+  if(!v) return '—';
+  if(['ARS','RUB','JPY'].includes(sym)) return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(['oil','brent','gas','wheat','corn','soy','coffee','sugar','copper'].includes(sym))
+    return v.toFixed(2);
+  if(v>1000) return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return v.toFixed(4);
+}
+
+function fmtChg(chg) {
+  if(chg===undefined||chg===null) return '<span class="neutral">—</span>';
+  const sign = chg>=0?'+':'';
+  const cls  = chg>=0?'up':'down';
+  const arr  = chg>=0?'▲':'▼';
+  return `<span class="${cls}">${arr} ${sign}${chg.toFixed(2)}%</span>`;
+}
+
+// ── Render tables ──────────────────────────────────
+function renderFxTable(containerId, items, store, priceLabel) {
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  el.innerHTML = items.map(item => {
+    const d    = store[item.sym] || {};
+    const rate = d.rate;
+    const chg  = d.chg  ?? 0;
+    const hist = d.history || [];
+    const color = chg>=0 ? '#00ff88' : '#ff3344';
+    const canvasId = `spark_${containerId}_${item.sym}`;
+    return `<div class="fx-row">
+      <div class="fx-flag">${item.flag}</div>
+      <div class="fx-name">
+        <div class="fx-sym">${item.sym}</div>
+        <div class="fx-full">${item.full || item.name}</div>
+      </div>
+      <div class="fx-price ${chg>=0?'up':'down'}">${rate ? fmtFx(rate,item.sym) : '—'}</div>
+      <div class="fx-chg">${fmtChg(chg)}</div>
+      <div class="fx-base" style="font-size:7px;color:var(--white-dim)">${item.unit||item.base||'USD'}</div>
+      <canvas class="fx-mini-chart" id="${canvasId}"></canvas>
+    </div>`;
+  }).join('');
+  // Draw sparklines después del render
+  requestAnimationFrame(()=>{
+    items.forEach(item=>{
+      const d = store[item.sym]||{};
+      const canvas = document.getElementById(`spark_${containerId}_${item.sym}`);
+      const chg = d.chg ?? 0;
+      drawSparkline(canvas, d.history||[], chg>=0?'#00ff88':'#ff3344');
+    });
+  });
+}
+
+function renderForexTicker() {
+  const strip = document.getElementById('fxTickerStrip');
+  if(!strip) return;
+  const allItems = [
+    ...FX_CURRENCIES.map(c=>({...c, store:fxData.currencies})),
+    ...FX_METALS.map(c=>({...c,    store:fxData.metals})),
+  ];
+  strip.innerHTML = allItems.map(item => {
+    const d   = item.store[item.sym] || {};
+    const rate = d.rate;
+    const chg  = d.chg ?? 0;
+    const cls  = chg>=0?'up':'down';
+    const arr  = chg>=0?'▲':'▼';
+    const sign = chg>=0?'+':'';
+    return `<div class="fx-tick-item">
+      <span>${item.flag}</span>
+      <span class="fx-tick-sym">${item.sym}</span>
+      <span class="fx-tick-price">${rate?fmtFx(rate,item.sym):'—'}</span>
+      <span class="fx-tick-chg ${cls}">${arr}${sign}${chg.toFixed(2)}%</span>
+    </div>`;
+  }).join('');
+}
+
+function renderAllFx() {
+  renderFxTable('fxCurrencyRows', FX_CURRENCIES, fxData.currencies, '1 USD =');
+  renderFxTable('fxMetalsRows',   FX_METALS,     fxData.metals,     'USD/oz');
+  renderFxTable('fxEnergyRows',   FX_ENERGY,     fxData.energy,     'USD');
+  renderFxTable('fxAgroRows',     FX_AGRO,       fxData.agro,       'USD');
+  renderForexTicker();
+  const now = new Date();
+  const el  = document.getElementById('fxUpdated');
+  if(el) el.textContent = now.toTimeString().slice(0,8);
+}
+
+// ── Fetch completo ─────────────────────────────────
+async function refreshFxData() {
+  await Promise.all([fetchForex(), fetchBinanceFX()]);
+  simulateCommodities();
+  renderAllFx();
+}
+
+// ── Init del panel ─────────────────────────────────
+let fxInited = false;
+let fxInterval = null;
+
+function showForexPanel() {
+  document.getElementById('forexPanel').classList.add('active');
+  hideCyberMap();
+  if(!fxInited) {
+    fxInited = true;
+    initHistory();
+    simulateCommodities();
+    renderAllFx();
+    refreshFxData();
+    fxInterval = setInterval(refreshFxData, 30000); // refresh cada 30s
+    setInterval(()=>{
+      simulateCommodities();
+      renderAllFx();
+    }, 3000); // animación suave cada 3s
+  }
+}
+
+function hideForexPanel() {
+  document.getElementById('forexPanel').classList.remove('active');
+}
+
+
+// ═══════════════════════════════════════════════
+//  SYSTEM PANEL MODULE
+// ═══════════════════════════════════════════════
+let sysInited = false;
+let sysClockInterval = null;
+
+// Divisas emergentes adicionales para SYSTEM
+const SYS_EMERGING = [
+  { sym:'MXN', flag:'🇲🇽', name:'Peso Mexicano',   full:'Mexican Peso'       },
+  { sym:'BRL', flag:'🇧🇷', name:'Real Brasileño',  full:'Brazilian Real'      },
+  { sym:'INR', flag:'🇮🇳', name:'Rupia India',     full:'Indian Rupee'        },
+  { sym:'TRY', flag:'🇹🇷', name:'Lira Turca',      full:'Turkish Lira'        },
+  { sym:'ZAR', flag:'🇿🇦', name:'Rand Sudafricano',full:'South African Rand'  },
+  { sym:'KRW', flag:'🇰🇷', name:'Won Coreano',     full:'South Korean Won'    },
+  { sym:'CAD', flag:'🇨🇦', name:'Dólar Canadiense',full:'Canadian Dollar'     },
+  { sym:'AUD', flag:'🇦🇺', name:'Dólar Australiano',full:'Australian Dollar'  },
+];
+
+// ── Render una tabla sys ─────────────────────────────────
+function renderSysTable(containerId, items, store) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+
+  el.innerHTML = items.map(item => {
+    const d     = store[item.sym] || {};
+    const rate  = d.rate;
+    const chg   = d.chg ?? 0;
+    const hist  = d.history || [];
+    const color = chg >= 0 ? '#00ff88' : '#ff3344';
+    const cid   = `sysspark_${containerId}_${item.sym}`.replace(/[^a-zA-Z0-9_]/g,'_');
+
+    const priceStr = rate ? fmtFx(rate, item.sym) : '—';
+    const chgCls   = chg >= 0 ? 'up' : 'down';
+    const chgArr   = chg >= 0 ? '▲' : '▼';
+    const chgSign  = chg >= 0 ? '+' : '';
+
+    return `<div class="sys-row">
+      <div class="sys-flag">${item.flag || '🌐'}</div>
+      <div class="sys-label">
+        <div class="sys-lname">${item.name || item.sym}</div>
+        <div class="sys-lfull">${item.full || ''}</div>
+      </div>
+      <div class="sys-price ${chgCls}">${priceStr}</div>
+      <div class="sys-chg ${chgCls}">${chgArr} ${chgSign}${chg.toFixed(2)}%</div>
+      <canvas class="sys-spark" id="${cid}"></canvas>
+    </div>`;
+  }).join('');
+
+  requestAnimationFrame(() => {
+    items.forEach(item => {
+      const d    = store[item.sym] || {};
+      const chg  = d.chg ?? 0;
+      const cid  = `sysspark_${containerId}_${item.sym}`.replace(/[^a-zA-Z0-9_]/g,'_');
+      const cvs  = document.getElementById(cid);
+      drawSparkline(cvs, d.history || [], chg >= 0 ? '#00ff88' : '#ff3344');
+    });
+  });
+}
+
+// ── Hero strip — 5 divisas clave en grande ────────────────
+function updateSysHero() {
+  const heroes = [
+    { sym:'ARS', store: fxData.currencies },
+    { sym:'EUR', store: fxData.currencies },
+    { sym:'RUB', store: fxData.currencies },
+    { sym:'CNY', store: fxData.currencies },
+    { sym:'XAUUSDT', heroId:'XAU', store: fxData.metals },
+  ];
+  heroes.forEach(h => {
+    const sym    = h.heroId || h.sym;
+    const d      = h.store[h.sym] || {};
+    const rate   = d.rate;
+    const chg    = d.chg ?? 0;
+    const prEl   = document.getElementById(`sh-${sym}`);
+    const chgEl  = document.getElementById(`shc-${sym}`);
+    if (prEl)  prEl.textContent  = rate ? fmtFx(rate, h.sym) : '—';
+    if (chgEl) {
+      const cls  = chg >= 0 ? 'up' : 'down';
+      const arr  = chg >= 0 ? '▲' : '▼';
+      const sign = chg >= 0 ? '+' : '';
+      chgEl.innerHTML = `<span class="${cls}">${arr} ${sign}${chg.toFixed(2)}%</span>`;
+    }
+  });
+}
+
+// ── Resumen de texto automático EC INTEL ──────────────────
+function updateSysSummary() {
+  const el = document.getElementById('sysSummaryBody');
+  if (!el) return;
+
+  const ars   = fxData.currencies['ARS']?.rate;
+  const eur   = fxData.currencies['EUR']?.rate;
+  const rub   = fxData.currencies['RUB']?.rate;
+  const cny   = fxData.currencies['CNY']?.rate;
+  const xau   = fxData.metals['XAUUSDT']?.rate;
+  const btc   = fxData.metals['BTCUSDT']?.rate;
+  const eth   = fxData.metals['ETHUSDT']?.rate;
+  const oil   = fxData.energy['oil']?.rate;
+  const wheat = fxData.agro['wheat']?.rate;
+  const now   = new Date().toTimeString().slice(0,8);
+
+  const fmt = (v, sym) => v ? fmtFx(v, sym) : '—';
+
+  el.innerHTML = `
+<span style="color:var(--blue-glow);font-family:'Orbitron',monospace;font-size:7px;letter-spacing:2px">// EC INTEL RESUMEN // ${now} UTC</span>
+
+<span style="color:var(--cyan)">DIVISAS CLAVE vs USD</span>
+  🇦🇷 ARS Peso Argentino   <span style="color:var(--white)">${fmt(ars,'ARS')}</span> por dólar
+  🇪🇺 EUR Euro              <span style="color:var(--white)">${fmt(eur,'EUR')}</span> por dólar
+  🇷🇺 RUB Rublo Ruso        <span style="color:var(--white)">${fmt(rub,'RUB')}</span> por dólar
+  🇨🇳 CNY Yuan Chino        <span style="color:var(--white)">${fmt(cny,'CNY')}</span> por dólar
+
+<span style="color:var(--cyan)">METALES PRECIOSOS</span>
+  🥇 Oro (XAU)   <span style="color:var(--amber)">${fmt(xau,'XAUUSDT')}</span> USD/oz troy
+  ₿  Bitcoin     <span style="color:var(--amber)">${fmt(btc,'BTCUSDT')}</span> USD
+  Ξ  Ethereum    <span style="color:var(--amber)">${fmt(eth,'ETHUSDT')}</span> USD
+
+<span style="color:var(--cyan)">ENERGÍA & AGRO</span>
+  🛢 WTI Oil     <span style="color:var(--white)">${fmt(oil,'oil')}</span> USD/barril
+  🌾 Trigo       <span style="color:var(--white)">${fmt(wheat,'wheat')}</span> USD/bushel
+
+<span style="color:var(--border-bright);font-size:7px">Fuentes: Frankfurter ECB · Binance WS · Simulación futuros CME/CBOT
+Actualización cada 30s · ${now}</span>`;
+}
+
+// ── Render completo SYSTEM ────────────────────────────────
+function renderSystemPanel() {
+  // Divisas principales
+  const mainCurrencies = FX_CURRENCIES.filter(c =>
+    ['ARS','EUR','RUB','CNY','GBP','JPY'].includes(c.sym)
+  );
+  renderSysTable('sysCurrencyRows',  mainCurrencies, fxData.currencies);
+
+  // Metales y crypto
+  renderSysTable('sysMetalsRows',    FX_METALS,      fxData.metals);
+
+  // Energía
+  renderSysTable('sysEnergyRows',    FX_ENERGY,      fxData.energy);
+
+  // Divisas emergentes — también del store de currencies
+  // Asegurar que SYS_EMERGING tenga datos en fxData.currencies
+  SYS_EMERGING.forEach(c => {
+    if (!fxData.currencies[c.sym]) {
+      const ref = FX_REFERENCE[c.sym] || 1;
+      fxData.currencies[c.sym] = {
+        rate: ref,
+        chg: (Math.random()-0.5)*0.4,
+        history: Array.from({length:20}, () => ref*(0.97+Math.random()*0.06))
+      };
+    }
+  });
+  renderSysTable('sysEmergingRows',  SYS_EMERGING,   fxData.currencies);
+
+  // Agro
+  renderSysTable('sysAgroRows',      FX_AGRO,        fxData.agro);
+
+  // Hero + summary
+  updateSysHero();
+  updateSysSummary();
+}
+
+// ── Fetch emergentes extra desde Frankfurter ──────────────
+async function fetchEmergingCurrencies() {
+  try {
+    const syms = SYS_EMERGING.map(c=>c.sym).join(',');
+    const r = await fetch(`https://api.frankfurter.dev/v2/rates?base=USD&quotes=${syms}`);
+    const d = await r.json();
+    const rates = (d[0] || d)?.rates || d[0] || d;
+    SYS_EMERGING.forEach(c => {
+      const rate = rates[c.sym];
+      if (!rate) return;
+      const prev = fxData.currencies[c.sym]?.rate || rate;
+      if (!fxData.currencies[c.sym]) fxData.currencies[c.sym] = {history:[]};
+      fxData.currencies[c.sym].rate = rate;
+      fxData.currencies[c.sym].chg  = prev ? ((rate-prev)/prev*100) : 0;
+      fxData.currencies[c.sym].history = fxData.currencies[c.sym].history || [];
+      fxData.currencies[c.sym].history.push(rate);
+      if (fxData.currencies[c.sym].history.length > 20)
+        fxData.currencies[c.sym].history.shift();
+    });
+  } catch(e) {
+    // Fallback reference values for emerging
+    const refs = {MXN:17.2,BRL:4.97,INR:83.1,TRY:32.4,ZAR:18.8,KRW:1330,CAD:1.366,AUD:1.53};
+    SYS_EMERGING.forEach(c => {
+      if (!fxData.currencies[c.sym]) {
+        const ref = refs[c.sym] || FX_REFERENCE[c.sym] || 1;
+        fxData.currencies[c.sym] = {
+          rate: ref * (1+(Math.random()-0.5)*0.002),
+          chg:  (Math.random()-0.5)*0.3,
+          history: Array.from({length:20},()=>ref*(0.97+Math.random()*0.06))
+        };
+      }
+    });
+  }
+}
+
+function updateSysClock() {
+  const el = document.getElementById('sysTime');
+  if (!el) return;
+  const now = new Date();
+  el.textContent = now.toISOString().slice(11,19) + ' UTC';
+}
+
+// ── Show / hide ───────────────────────────────────────────
+function showSystemPanel() {
+  document.getElementById('systemPanel').classList.add('active');
+
+  if (!sysInited) {
+    sysInited = true;
+
+    // Asegurar que fxData tenga datos (puede que FOREX no se haya abierto aún)
+    if (!fxInited) {
+      initHistory();
+      simulateCommodities();
+    }
+    fetchEmergingCurrencies().then(() => {
+      renderSystemPanel();
+      setInterval(() => {
+        simulateCommodities();
+        renderSystemPanel();
+      }, 4000);
+    });
+
+    // Refresh de APIs cada 30s
+    setInterval(async () => {
+      await Promise.all([fetchForex(), fetchBinanceFX(), fetchEmergingCurrencies()]);
+      simulateCommodities();
+      renderSystemPanel();
+    }, 30000);
+
+    sysClockInterval = setInterval(updateSysClock, 1000);
+    updateSysClock();
+  } else {
+    renderSystemPanel();
+  }
+}
+
+function hideSystemPanel() {
+  document.getElementById('systemPanel').classList.remove('active');
+}
+
+
+// ═══════════════════════════════════════════════
+//  MARKET FX ROWS — divisas y materias primas en panel izquierdo
+// ═══════════════════════════════════════════════
+function renderMktFxRows() {
+  const el = document.getElementById('mktFxRows');
+  if (!el) return;
+  const main = ['ARS','EUR','RUB','CNY','GBP','JPY','BRL'];
+  el.innerHTML = main.map(sym => {
+    const cfg = FX_CURRENCIES.find(c=>c.sym===sym) || {flag:'🌐',name:sym};
+    const d   = fxData.currencies[sym] || {};
+    const rate = d.rate;
+    const chg  = d.chg ?? 0;
+    const cls  = chg>=0?'up':'down';
+    const arr  = chg>=0?'▲':'▼';
+    return `<div class="mkt-fx-row">
+      <span class="mkt-fx-flag">${cfg.flag}</span>
+      <div><div class="mkt-fx-sym">${sym}</div><div class="mkt-fx-name">${cfg.name}</div></div>
+      <div class="mkt-fx-price ${cls}">${rate?fmtFx(rate,sym):'—'}</div>
+      <div class="mkt-fx-chg ${cls}">${arr}${Math.abs(chg).toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMktCommodRows() {
+  const el = document.getElementById('mktCommodRows');
+  if (!el) return;
+  const items = [
+    ...FX_METALS.map(m=>({...m,store:fxData.metals})),
+    ...FX_ENERGY.slice(0,3).map(m=>({...m,store:fxData.energy})),
+    ...FX_AGRO.slice(0,4).map(m=>({...m,store:fxData.agro})),
+  ];
+  el.innerHTML = items.map(item => {
+    const d   = item.store[item.sym] || {};
+    const rate = d.rate;
+    const chg  = d.chg ?? 0;
+    const cls  = chg>=0?'up':'down';
+    const arr  = chg>=0?'▲':'▼';
+    return `<div class="mkt-fx-row">
+      <span class="mkt-fx-flag">${item.flag}</span>
+      <div><div class="mkt-fx-sym">${item.sym}</div><div class="mkt-fx-name">${item.name}</div></div>
+      <div class="mkt-fx-price ${cls}">${rate?fmtFx(rate,item.sym):'—'}</div>
+      <div class="mkt-fx-chg ${cls}">${arr}${Math.abs(chg).toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  INTEL BUSCADOR — Baphomet Pro integrado
+// ═══════════════════════════════════════════════
+const INTEL_ENGINES = {
+  Bing:       q=>`https://www.bing.com/search?q=${encodeURIComponent(q)}`,
+  DuckDuckGo: q=>`https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+  Brave:      q=>`https://search.brave.com/search?q=${encodeURIComponent(q)}`,
+  Yandex:     q=>`https://yandex.com/search/?text=${encodeURIComponent(q)}`,
+  Startpage:  q=>`https://www.startpage.com/sp/search?query=${encodeURIComponent(q)}`,
+  Ecosia:     q=>`https://www.ecosia.org/search?q=${encodeURIComponent(q)}`,
+  Wikipedia:  q=>`https://es.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q)}`,
+  Archive:    q=>`https://archive.org/search?query=${encodeURIComponent(q)}`,
+};
+
+const INTEL_QUICK_LINKS = [
+  {icon:'🤖',label:'ChatGPT',  url:'https://chatgpt.com/'},
+  {icon:'✨',label:'Gemini',   url:'https://gemini.google.com/'},
+  {icon:'🌐',label:'Wikipedia',url:'https://es.wikipedia.org/'},
+  {icon:'💻',label:'GitHub',   url:'https://github.com/'},
+  {icon:'📦',label:'NPM',      url:'https://www.npmjs.com/'},
+  {icon:'🎵',label:'Spotify',  url:'https://open.spotify.com/'},
+  {icon:'📺',label:'YouTube',  url:'https://www.youtube.com/'},
+  {icon:'🗺',label:'OSM Maps', url:'https://www.openstreetmap.org/'},
+  {icon:'📚',label:'Gutenberg',url:'https://www.gutenberg.org/'},
+  {icon:'🗃',label:'Archive',  url:'https://archive.org/'},
+  {icon:'🔵',label:'EC Lab',   url:'https://centercorpec.wixsite.com/softwarelab'},
+];
+
+const INTEL_SUGGESTIONS = [
+  "noticias de hoy","clima en salta","historia de argentina",
+  "como programar en javascript","inteligencia artificial","dolar hoy",
+  "recetas de cocina","peliculas 2025","libros pdf","github","pikachu",
+  "/ai que es machine learning","/clima Buenos Aires","/noticias tecnología",
+];
+
+const INTEL_KNOWN = {
+  chatgpt:"https://chatgpt.com/",gemini:"https://gemini.google.com/",
+  youtube:"https://www.youtube.com/",gmail:"https://mail.google.com/",
+  github:"https://github.com/",wikipedia:"https://es.wikipedia.org/",
+  spotify:"https://open.spotify.com/",steam:"https://store.steampowered.com/",
+  instagram:"https://www.instagram.com/",whatsapp:"https://web.whatsapp.com/",
+  estalingrado:"https://centercorpec.wixsite.com/softwarelab",
+};
+
+let intelActiveEngines = new Set(['Bing','DuckDuckGo','Brave','Wikipedia']);
+let intelInited = false;
+
+function showIntelPanel() {
+  document.getElementById('intelPanel').classList.add('active');
+  if (!intelInited) {
+    intelInited = true;
+    intelRenderEngines();
+    intelRenderQuickLinks();
+    intelRenderHistory();
+  }
+  setTimeout(()=>{ document.getElementById('intelQuery')?.focus(); },200);
+}
+function hideIntelPanel() {
+  document.getElementById('intelPanel').classList.remove('active');
+}
+
+function intelRenderEngines() {
+  const el = document.getElementById('intelEngines');
+  if (!el) return;
+  el.innerHTML = Object.keys(INTEL_ENGINES).map(eng => {
+    const on = intelActiveEngines.has(eng);
+    return `<span class="intel-engine-pill ${on?'on':''}" onclick="intelToggleEngine('${eng}')">${eng}</span>`;
+  }).join('');
+}
+
+function intelToggleEngine(name) {
+  if (intelActiveEngines.has(name)) intelActiveEngines.delete(name);
+  else intelActiveEngines.add(name);
+  intelRenderEngines();
+}
+
+function intelRenderQuickLinks() {
+  const el = document.getElementById('intelQuickLinks');
+  if (!el) return;
+  el.innerHTML = INTEL_QUICK_LINKS.map(l =>
+    `<div class="intel-quick-link">
+      <span class="intel-quick-icon">${l.icon}</span>
+      <a href="${l.url}" target="_blank">${l.label}</a>
+    </div>`
+  ).join('');
+}
+
+function intelGetHistory() {
+  try { return JSON.parse(localStorage.getItem('ecterm_intel_history')||'[]'); } catch { return []; }
+}
+function intelSaveHistory(q) {
+  let h = intelGetHistory();
+  h = [q, ...h.filter(x=>x!==q)].slice(0,12);
+  try { localStorage.setItem('ecterm_intel_history', JSON.stringify(h)); } catch {}
+  intelRenderHistory();
+}
+function intelClearHistory() {
+  try { localStorage.removeItem('ecterm_intel_history'); } catch {}
+  intelRenderHistory();
+}
+function intelRenderHistory() {
+  const el = document.getElementById('intelHistory');
+  if (!el) return;
+  const h = intelGetHistory();
+  if (!h.length) { el.innerHTML = '<div style="font-size:9px;color:var(--white-dim);padding:4px 0">Sin historial</div>'; return; }
+  el.innerHTML = h.map(q =>
+    `<div class="intel-quick-link" style="cursor:pointer" onclick="intelFill('${q.replace(/'/g,"\\'")}')">
+      <span class="intel-quick-icon">🕐</span>
+      <span style="flex:1;font-size:9px;color:var(--white-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${q}</span>
+    </div>`
+  ).join('');
+}
+
+function intelFill(text) {
+  const inp = document.getElementById('intelQuery');
+  if (inp) { inp.value = text; inp.focus(); }
+}
+
+// Suggestions
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = document.getElementById('intelQuery');
+  const sug = document.getElementById('intelSuggestions');
+  if (!inp || !sug) return;
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { sug.classList.remove('show'); return; }
+    const matches = [
+      ...INTEL_SUGGESTIONS.filter(s=>s.includes(q)),
+      ...intelGetHistory().filter(s=>s.includes(q)&&!INTEL_SUGGESTIONS.includes(s))
+    ].slice(0,8);
+    if (!matches.length) { sug.classList.remove('show'); return; }
+    sug.innerHTML = matches.map(m=>
+      `<div class="intel-sug-item" onclick="intelFill('${m.replace(/'/g,"\\'")}');document.getElementById('intelSuggestions').classList.remove('show')">
+        <span style="opacity:0.4;font-size:9px">🔍</span> ${m}
+      </div>`
+    ).join('');
+    sug.classList.add('show');
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { intelSearch(); sug.classList.remove('show'); }
+    if (e.key === 'Escape') sug.classList.remove('show');
+  });
+  document.addEventListener('click', e => {
+    if (!inp.contains(e.target) && !sug.contains(e.target)) sug.classList.remove('show');
+  });
+});
+
+// ── Main search ─────────────────────────────────
+function intelSearch() {
+  const inp = document.getElementById('intelQuery');
+  if (!inp) return;
+  const query = inp.value.trim();
+  if (!query) return;
+  intelSaveHistory(query);
+  document.getElementById('intelSuggestions')?.classList.remove('show');
+
+  const col = document.getElementById('intelResultsCol');
+  col.innerHTML = `<div class="intel-loading"><div class="intel-spinner"></div> Buscando "${query}"...</div>`;
+
+  const lower = query.toLowerCase();
+
+  // Special commands
+  if (lower.startsWith('/ai ')) { intelHandleAI(query.slice(4), col); return; }
+  for (const pfx of ['/clima ','clima en ','clima de ','tiempo en ']) {
+    if (lower.startsWith(pfx)) { intelHandleWeather(query.slice(pfx.length).trim(), col); return; }
+  }
+  if (lower.startsWith('/noticias ')) { intelHandleNews(query.slice(10), col); return; }
+  if (lower.startsWith('/traducir ')) { intelHandleTranslate(query.slice(10), col); return; }
+
+  col.innerHTML = '';
+  intelFetchInline(query, col);
+  setTimeout(()=> intelFetchEngines(query, col), 600);
+}
+
+function intelCard(borderColor, html) {
+  const d = document.createElement('div');
+  d.className = 'intel-result';
+  d.style.borderLeftColor = borderColor;
+  d.innerHTML = html;
+  return d;
+}
+
+// ── Inline APIs (from idex) ─────────────────────
+function intelFetchInline(query, col) {
+  const enc = encodeURIComponent(query);
+
+  // 1. DuckDuckGo instant answer
+  fetch(`https://api.duckduckgo.com/?q=${enc}&format=json&no_redirect=1&skip_disambig=1`)
+    .then(r=>r.json()).then(d=>{
+      if (!d.Abstract) return;
+      col.appendChild(intelCard('#DE5833',`
+        <strong style="color:#DE5833">⚡ Respuesta Rápida</strong><br>
+        <h3>${d.Heading}</h3>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          ${d.Image?`<img src="${d.Image}" style="max-width:80px;height:auto;border-radius:4px">`: ''}
+          <div><p>${d.AbstractText}</p><div style="font-size:8px;color:var(--white-dim);margin-top:4px">Fuente: ${d.AbstractSource}</div>
+          <a href="${d.AbstractURL}" target="_blank" style="font-size:9px">Leer más →</a></div>
+        </div>`));
+    }).catch(()=>{});
+
+  // 2. Wikipedia
+  fetch(`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc}&format=json&origin=*&srlimit=2`)
+    .then(r=>r.json()).then(d=>{
+      (d.query?.search||[]).forEach(r=>{
+        col.appendChild(intelCard('var(--blue-mid)',`
+          <strong style="color:var(--blue-bright)">📖 Wikipedia</strong><br>
+          <h3><a href="https://es.wikipedia.org/wiki/${encodeURIComponent(r.title)}" target="_blank">${r.title}</a></h3>
+          <p>${r.snippet.replace(/<[^>]*>/g,'').slice(0,180)}...</p>`));
+      });
+    }).catch(()=>{});
+
+  // 3. GitHub
+  fetch(`https://api.github.com/search/repositories?q=${enc}&per_page=1`)
+    .then(r=>r.json()).then(d=>{
+      const repo = d.items?.[0]; if(!repo) return;
+      if(repo.stargazers_count<500 && repo.name.toLowerCase()!==query.toLowerCase()) return;
+      col.appendChild(intelCard('#f0f0f0',`
+        <strong style="color:#f0f0f0">🐙 GitHub</strong><br>
+        <h3><a href="${repo.html_url}" target="_blank">${repo.full_name}</a></h3>
+        <p>${repo.description||''}</p>
+        <p style="font-size:9px">⭐${repo.stargazers_count.toLocaleString()} · 🍴${repo.forks_count.toLocaleString()} · ${repo.language||'?'}</p>`));
+    }).catch(()=>{});
+
+  // 4. OpenStreetMap + Open-Meteo (mapa + clima integrado)
+  fetch(`https://nominatim.openstreetmap.org/search?q=${enc}&format=json&limit=1&accept-language=es`)
+    .then(r=>r.json()).then(data=>{
+      if(!data||!data.length) return;
+      const place = data[0];
+      const validTypes=['city','state','country','town','village','municipality','county','region','administrative'];
+      if(!validTypes.includes(place.addresstype||place.type) && place.class!=='place' && place.class!=='boundary') return;
+      const qLow = query.toLowerCase(), nameLow = (place.name||'').toLowerCase();
+      if(!qLow.includes(nameLow) && !nameLow.includes(qLow) && place.importance<0.35) return;
+      const zoom = {continent:3,country:5,state:7,county:9,city:12,town:14}[place.addresstype||place.type]||12;
+      const popupName = (place.name||place.display_name.split(',')[0]).replace(/[^a-zA-Z0-9 áéíóúÁÉÍÓÚñÑ-]/g,'');
+      const mapHtml = `<!DOCTYPE html><html><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><style>body{margin:0;background:#111}#map{width:100vw;height:100vh}.leaflet-layer,.leaflet-control-zoom-in,.leaflet-control-zoom-out,.leaflet-control-attribution{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}</style></head><body><div id="map"></div><script>var map=L.map('map',{zoomControl:false}).setView([${place.lat},${place.lon}],${zoom});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(map);L.marker([${place.lat},${place.lon}]).addTo(map).bindPopup("<b>${popupName}</b>").openPopup();L.control.zoom({position:'bottomright'}).addTo(map)<\/script></body></html>`;
+      const card = intelCard('#EAB308',`
+        <strong style="color:#EAB308">🗺 Mapa: ${place.name||place.display_name.split(',')[0]}</strong>
+        <p style="font-size:9px;margin-top:3px">${place.display_name}</p>
+        <div id="intel-meteo-${place.place_id}" style="margin:6px 0"></div>
+        <div style="width:100%;height:260px;border-radius:4px;overflow:hidden;margin-top:6px;border:1px solid var(--border)">
+          <iframe width="100%" height="100%" frameborder="0" srcdoc="${mapHtml.replace(/"/g,'&quot;')}" style="border:none"></iframe>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <a href="https://www.openstreetmap.org/?mlat=${place.lat}&mlon=${place.lon}#map=${zoom}/${place.lat}/${place.lon}" target="_blank" style="font-size:9px;padding:3px 8px;border:1px solid var(--border-bright);border-radius:2px;color:var(--cyan)">OpenStreetMap</a>
+          <a href="https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}" target="_blank" style="font-size:9px;padding:3px 8px;border:1px solid var(--border-bright);border-radius:2px;color:var(--cyan)">Google Maps</a>
+        </div>`);
+      col.appendChild(card);
+      // Fetch clima integrado
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current_weather=true`)
+        .then(r=>r.json()).then(wd=>{
+          const cw=wd.current_weather; if(!cw) return;
+          const meteo = document.getElementById(`intel-meteo-${place.place_id}`);
+          if(meteo) meteo.innerHTML=`<div style="padding:6px 10px;background:rgba(0,0,0,0.3);border-radius:4px;font-size:10px;display:inline-block">${cw.is_day?'☀':'🌙'} <strong>${cw.temperature}°C</strong> · Viento: ${cw.windspeed} km/h</div>`;
+        }).catch(()=>{});
+    }).catch(()=>{});
+
+  // 5. PokéAPI
+  const poke = query.toLowerCase().replace(/[^a-z0-9-]/g,'');
+  if(poke.length>2) fetch(`https://pokeapi.co/api/v2/pokemon/${poke}`)
+    .then(r=>{ if(!r.ok) throw 0; return r.json(); })
+    .then(d=>{
+      const img = d.sprites?.other?.['official-artwork']?.front_default || d.sprites?.front_default;
+      col.appendChild(intelCard('#EF4444',`
+        <strong style="color:#EF4444">🎮 Pokémon</strong>
+        <div style="display:flex;gap:12px;align-items:center;margin-top:6px">
+          ${img?`<img src="${img}" style="width:70px;height:70px">`: ''}
+          <div><h3 style="text-transform:capitalize">${d.name} <span style="font-size:9px;color:var(--white-dim)">#${d.id}</span></h3>
+          <p>Tipos: ${d.types.map(t=>t.type.name).join(', ')}</p>
+          <p style="font-size:9px">${d.weight/10}kg · ${d.height/10}m</p></div>
+        </div>`));
+    }).catch(()=>{});
+
+  // 6. REST Countries
+  fetch(`https://restcountries.com/v3.1/name/${enc}`)
+    .then(r=>r.json()).then(data=>{
+      if(!Array.isArray(data)||!data.length) return;
+      const c=data[0]; const qL=query.toLowerCase();
+      const nameEs=(c.translations?.spa?.common||'').toLowerCase();
+      const nameEn=c.name.common.toLowerCase();
+      if(!nameEs.includes(qL)&&!nameEn.includes(qL)) return;
+      col.appendChild(intelCard('#10B981',`
+        <strong style="color:#10B981">🌍 País</strong>
+        <div style="display:flex;gap:12px;margin-top:6px">
+          <img src="${c.flags.svg}" style="width:70px;height:auto;border-radius:3px">
+          <div><h3>${c.translations?.spa?.common||c.name.common}</h3>
+          <p>Capital: ${c.capital?.[0]||'N/A'} · Región: ${c.region}</p>
+          <p style="font-size:9px">Población: ${c.population.toLocaleString('es-ES')}</p></div>
+        </div>`));
+    }).catch(()=>{});
+
+  // 7. Gutenberg libros
+  const cleanQ = query.replace(/\b(pdf|libro|book|epub)\b/gi,'').trim();
+  if(cleanQ.length>2) fetch(`https://gutendex.com/books/?search=${encodeURIComponent(cleanQ)}`)
+    .then(r=>r.json()).then(data=>{
+      const book=data.results?.[0]; if(!book) return;
+      const tl=book.title.toLowerCase();
+      if(!tl.includes(cleanQ)&&!cleanQ.includes(tl)) return;
+      const author=book.authors[0]?.name||'Desconocido';
+      const fmt=book.formats;
+      let links='';
+      if(fmt['application/pdf']) links+=`<a href="${fmt['application/pdf']}" target="_blank" style="font-size:9px;margin-right:6px;color:#EF4444">📕 PDF</a>`;
+      if(fmt['application/epub+zip']) links+=`<a href="${fmt['application/epub+zip']}" target="_blank" style="font-size:9px;margin-right:6px;color:var(--blue-bright)">📘 EPUB</a>`;
+      if(fmt['text/html']) links+=`<a href="${fmt['text/html']}" target="_blank" style="font-size:9px;color:var(--cyan)">🌐 Online</a>`;
+      col.appendChild(intelCard('#A855F7',`
+        <strong style="color:#A855F7">📚 Libro (Gutenberg)</strong>
+        <div style="display:flex;gap:12px;margin-top:6px">
+          ${fmt['image/jpeg']?`<img src="${fmt['image/jpeg']}" style="width:50px;border-radius:3px">`:''}
+          <div><h3>${book.title}</h3><p>${author} · ${book.download_count.toLocaleString()} descargas</p>
+          <div style="margin-top:6px">${links||`<a href="https://www.gutenberg.org/ebooks/${book.id}" target="_blank" style="font-size:9px">Ver en Gutenberg</a>`}</div></div>
+        </div>`));
+    }).catch(()=>{});
+
+  // 8. iTunes
+  fetch(`https://itunes.apple.com/search?term=${enc}&limit=1`)
+    .then(r=>r.json()).then(data=>{
+      const item=data.results?.[0]; if(!item) return;
+      const qL=query.toLowerCase();
+      if(!item.artistName.toLowerCase().includes(qL)&&!item.trackName?.toLowerCase().includes(qL)) return;
+      const title=item.trackName||item.collectionName||item.artistName;
+      col.appendChild(intelCard('#EC4899',`
+        <strong style="color:#EC4899">🎵 Música (iTunes)</strong>
+        <div style="display:flex;gap:12px;margin-top:6px">
+          ${item.artworkUrl100?`<img src="${item.artworkUrl100}" style="width:60px;border-radius:6px">`:''}
+          <div><h3>${title}</h3><p>${item.artistName} · ${item.primaryGenreName}</p>
+          ${item.trackViewUrl?`<a href="${item.trackViewUrl}" target="_blank" style="font-size:9px">Abrir en iTunes</a>`:''}</div>
+        </div>`));
+    }).catch(()=>{});
+
+  // 9. Known sites redirect
+  Object.entries(INTEL_KNOWN).forEach(([kw,url])=>{
+    if(query.toLowerCase().includes(kw)) {
+      col.appendChild(intelCard('var(--blue-bright)',`
+        <strong style="color:var(--cyan)">🔗 Acceso Directo</strong>
+        <h3><a href="${url}" target="_blank">${kw.toUpperCase()}</a></h3>
+        <p style="font-size:9px">Ir directamente a ${url}</p>`));
+    }
+  });
+}
+
+// ── Engine results ─────────────────────────────
+function intelFetchEngines(query, col) {
+  if(!intelActiveEngines.size) return;
+  const section = document.createElement('div');
+  section.style.cssText = 'margin-top:16px;padding-top:12px;border-top:1px solid var(--border)';
+  section.innerHTML = `<div style="font-size:8px;color:var(--blue-glow);letter-spacing:2px;margin-bottom:8px;font-family:Orbitron,monospace">MOTORES EXTERNOS</div>`;
+  intelActiveEngines.forEach(eng => {
+    const url = INTEL_ENGINES[eng](query);
+    const card = document.createElement('div');
+    card.className = 'intel-result';
+    card.style.borderLeftColor = 'var(--border-bright)';
+    card.innerHTML = `<strong style="color:var(--white-dim)">${eng}</strong> — <a href="${url}" target="_blank">Ver resultados</a>`;
+    section.appendChild(card);
+  });
+  col.appendChild(section);
+}
+
+// ── Special commands ───────────────────────────
+function intelHandleAI(prompt, col) {
+  col.innerHTML = `<div class="intel-result" style="border-left-color:#8B5CF6">
+    <strong style="color:#8B5CF6">🤖 EC AI Assistant</strong><br>
+    <p style="margin-top:6px">Consulta: "${prompt}"</p>
+    <div class="intel-loading" style="margin-top:10px"><div class="intel-spinner"></div> Procesando...</div>
+  </div>`;
+  setTimeout(()=>{
+    col.innerHTML = `<div class="intel-result" style="border-left-color:#8B5CF6">
+      <strong style="color:#8B5CF6">🤖 EC AI Assistant</strong><br>
+      <p style="margin-top:6px">Para "${prompt}", te recomiendo consultar las siguientes fuentes especializadas:</p>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+        <a href="https://chatgpt.com/?q=${encodeURIComponent(prompt)}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:3px;font-size:10px">🤖 ChatGPT</a>
+        <a href="https://gemini.google.com/app" target="_blank" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:3px;font-size:10px">✨ Google Gemini</a>
+        <a href="https://www.perplexity.ai/?q=${encodeURIComponent(prompt)}" target="_blank" style="display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:3px;font-size:10px">🔬 Perplexity AI</a>
+      </div>
+    </div>`;
+  }, 1500);
+}
+
+function intelHandleWeather(location, col) {
+  col.innerHTML = `<div class="intel-result"><strong>🌤 Clima</strong><p>Buscando: ${location}...</p><div class="intel-loading"><div class="intel-spinner"></div></div></div>`;
+  fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1&accept-language=es`)
+    .then(r=>r.json()).then(geo=>{
+      if(!geo.length) { col.innerHTML=`<div class="intel-result"><p style="color:var(--red)">No se encontró: ${location}</p></div>`; return; }
+      const lat=geo[0].lat, lon=geo[0].lon, name=geo[0].display_name.split(',')[0];
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+        .then(r=>r.json()).then(wd=>{
+          const cw=wd.current_weather;
+          const wmoCodes={0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nublado',3:'Nublado',45:'Niebla',51:'Llovizna',61:'Lluvia leve',63:'Lluvia moderada',80:'Aguaceros',95:'Tormenta'};
+          const desc=wmoCodes[cw.weathercode]||'Variable';
+          const icon=cw.is_day?'☀':'🌙';
+          col.innerHTML=`<div class="intel-result" style="border-left-color:#FCD34D">
+            <strong style="color:#FCD34D">${icon} Clima en ${name}</strong>
+            <div style="text-align:center;padding:20px">
+              <div style="font-size:3.5em;font-weight:300">${cw.temperature}°C</div>
+              <div style="color:var(--white-dim);margin:8px 0">${desc}</div>
+              <div style="display:flex;justify-content:center;gap:20px;font-size:10px;color:var(--white-dim)">
+                <div>💨 ${cw.windspeed} km/h</div>
+                <div>🧭 ${cw.winddirection}°</div>
+              </div>
+            </div>
+          </div>`;
+        });
+    });
+}
+
+function intelHandleNews(topic, col) {
+  col.innerHTML = `<div class="intel-result"><strong>📰 Noticias: ${topic}</strong>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+      <a href="https://news.google.com/search?q=${encodeURIComponent(topic)}" target="_blank" style="font-size:10px;padding:5px 8px;border:1px solid var(--border);border-radius:3px">🌐 Google News</a>
+      <a href="https://www.infobae.com/" target="_blank" style="font-size:10px;padding:5px 8px;border:1px solid var(--border);border-radius:3px">📰 Infobae</a>
+      <a href="https://www.clarin.com/" target="_blank" style="font-size:10px;padding:5px 8px;border:1px solid var(--border);border-radius:3px">📰 Clarín</a>
+      <a href="https://www.bbc.com/mundo" target="_blank" style="font-size:10px;padding:5px 8px;border:1px solid var(--border);border-radius:3px">🌍 BBC Mundo</a>
+    </div>
+  </div>`;
+}
+
+function intelHandleTranslate(text, col) {
+  const url = `https://translate.google.com/?sl=auto&tl=es&text=${encodeURIComponent(text)}`;
+  col.innerHTML = `<div class="intel-result" style="border-left-color:#4ADE80">
+    <strong style="color:#4ADE80">🔤 Traducción</strong>
+    <p style="margin-top:6px">Texto: "${text}"</p>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <a href="${url}" target="_blank" style="font-size:9px;padding:4px 10px;border:1px solid var(--border-bright);border-radius:2px;color:var(--cyan)">Google Translate</a>
+      <a href="https://www.deepl.com/translator#auto/es/${encodeURIComponent(text)}" target="_blank" style="font-size:9px;padding:4px 10px;border:1px solid var(--border-bright);border-radius:2px;color:var(--cyan)">DeepL</a>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+//  BOOT SEQUENCE
+// ═══════════════════════════════════════════════
+const BOOT_LINES = [
+  { text: '[0x0000] EC-BIOS v2.4.1 — ESTALINGRADO CORP SECURE BOOT', cls: 'boot-log-sys', delay: 0 },
+  { text: '[0x0010] CPU: EC-X64 CORE @ 4.2GHz — 16 CORES DETECTED', cls: 'boot-log-ok', delay: 180 },
+  { text: '[0x0020] MEMORY: 65536 MB DDR5 ECC ... OK', cls: 'boot-log-ok', delay: 350 },
+  { text: '[0x0030] STORAGE: NVME0 512GB — ECFS-3 FILESYSTEM ... OK', cls: 'boot-log-ok', delay: 500 },
+  { text: '[0x0040] INITIALIZING NETWORK STACK...', cls: 'boot-log-info', delay: 680 },
+  { text: '[0x0041] NIC0: 10GbE LINK UP — 10.33.0.4 / VLAN 420', cls: 'boot-log-ok', delay: 820 },
+  { text: '[0x0050] LOADING EC-KERNEL 6.1.88-ec-secure...', cls: 'boot-log-info', delay: 1000 },
+  { text: '[0x0051] KERNEL PANIC: UNEXPECTED IRQ ON CPU3 — RETRYING', cls: 'boot-log-err', delay: 1150, glitch: true },
+  { text: '[0x0052] RECOVERY MODE: RELOADING MODULE ecterm_core.ko', cls: 'boot-log-warn', delay: 1350 },
+  { text: '[0x0053] MODULE LOADED — CONTINUING BOOT SEQUENCE', cls: 'boot-log-ok', delay: 1600 },
+  { text: '[0x0060] EC SECURITY MODULE: VERIFYING SIGNATURES...', cls: 'boot-log-info', delay: 1800 },
+  { text: '[0x0061] SIGNATURE MISMATCH: /lib/ec/crypto.so.3 [WARN]', cls: 'boot-log-warn', delay: 1950, glitch: true },
+  { text: '[0x0062] FALLBACK: USING LEGACY CRYPTO PROVIDER — DEGRADED', cls: 'boot-log-warn', delay: 2150 },
+  { text: '[0x0070] LOADING MARKET DATA ENGINE v4.8... BINANCE STREAM', cls: 'boot-log-info', delay: 2400 },
+  { text: '[0x0071] FEED: INITIALIZING 10 INSTRUMENTS LIVE...', cls: 'boot-log-info', delay: 2580 },
+  { text: '[0x0072] FEED: CONNECTION TIMEOUT (RETRY 1/3)... RETRYING', cls: 'boot-log-warn', delay: 2750, glitch: true },
+  { text: '[0x0073] FEED: BINANCE WSS ESTABLISHED — EC LIVE STREAM OK', cls: 'boot-log-ok', delay: 3050 },
+  { text: '[0x0080] LOADING UI SUBSYSTEM: ECTERM DISPLAY ENGINE...', cls: 'boot-log-info', delay: 3250 },
+  { text: '[0x0081] GPU: FRAMEBUFFER 1920x1080 — VSYNC ON', cls: 'boot-log-ok', delay: 3400 },
+  { text: '[0x0090] INITIALIZING AUTH MODULE...', cls: 'boot-log-sys', delay: 3600 },
+  { text: '[0x0091] ACCESS CONTROL LIST: 2 USERS LOADED', cls: 'boot-log-ok', delay: 3780 },
+  { text: '[0x00FF] BOOT COMPLETE — LAUNCHING EC TERMINAL...', cls: 'boot-log-sys', delay: 3980 },
+];
+
+const PROGRESS_STEPS = [
+  { pct: 5,  label: 'HARDWARE CHECK...',  at: 100 },
+  { pct: 15, label: 'MEMORY TEST...',     at: 350 },
+  { pct: 28, label: 'STORAGE MOUNT...',   at: 500 },
+  { pct: 38, label: 'NETWORK INIT...',    at: 820 },
+  { pct: 48, label: 'KERNEL LOAD...',     at: 1150 },
+  { pct: 55, label: 'KERNEL RECOVER...',  at: 1600 },
+  { pct: 65, label: 'SECURITY MODULE...', at: 2150 },
+  { pct: 74, label: 'BINANCE FEED...',    at: 3050 },
+  { pct: 85, label: 'UI SUBSYSTEM...',    at: 3400 },
+  { pct: 93, label: 'AUTH MODULE...',     at: 3780 },
+  { pct: 100, label: 'BOOT COMPLETE',     at: 3980 },
+];
+
+function runBootSequence() {
+  const console_ = document.getElementById('bootConsole');
+  const fill = document.getElementById('bootFill');
+  const pctEl = document.getElementById('bootPct');
+  const labelEl = document.getElementById('bootStatusLabel');
+  const MAX_LINES = 8;
+
+  BOOT_LINES.forEach(line => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'boot-log-line ' + line.cls + (line.glitch ? ' glitch-line' : '');
+      div.textContent = line.text;
+      console_.appendChild(div);
+      requestAnimationFrame(() => div.classList.add('visible'));
+      const all = console_.querySelectorAll('.boot-log-line');
+      if (all.length > MAX_LINES) {
+        all[0].style.opacity = '0';
+        setTimeout(() => all[0].remove(), 100);
+      }
+    }, line.delay);
+  });
+
+  PROGRESS_STEPS.forEach(step => {
+    setTimeout(() => {
+      fill.style.width = step.pct + '%';
+      pctEl.textContent = step.pct + '%';
+      labelEl.textContent = step.label;
+    }, step.at);
+  });
+
+  setTimeout(() => {
+    const boot = document.getElementById('bootScreen');
+    boot.classList.add('screen-fade-out');
+    setTimeout(() => {
+      boot.style.display = 'none';
+      const login = document.getElementById('loginScreen');
+      login.style.display = 'flex';
+      void login.offsetWidth;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          login.classList.add('login-enter');
+          setTimeout(() => document.getElementById('loginUser').focus(), 600);
+        });
+      });
+    }, 900);
+  }, 4600);
+}
+
+// ═══════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════
+const USERS = [
+  { user: 'S2772',      pass: '9053' },
+  { user: 's2772',      pass: '9053' },
+  { user: 'Nicobovada', pass: 'Insertar1' },
+  { user: 'nicobovada', pass: 'Insertar1' },
+];
+
+function attemptLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  const valid = USERS.some(u => u.user === user && u.pass === pass);
+
+  if (valid) {
+    errEl.textContent = '';
+    const loginScr = document.getElementById('loginScreen');
+    loginScr.classList.add('screen-fade-out');
+    setTimeout(() => {
+      loginScr.style.display = 'none';
+      initTerminal();
+    }, 800);
+  } else {
+    errEl.textContent = '// CREDENCIALES INVALIDAS — ACCESO DENEGADO //';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginPass').focus();
+    errEl.style.animation = 'none';
+    errEl.offsetHeight;
+    errEl.style.animation = 'errShake 0.3s ease';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('loginPass').addEventListener('keydown', e => {
+    if (e.key === 'Enter') attemptLogin();
+  });
+  document.getElementById('loginUser').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('loginPass').focus();
+  });
+});
+
+function initTerminal() {
+  renderWatchlist();
+  renderNews();
+  renderPositions();
+  renderTicker();
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  document.getElementById('chartSymbol').textContent = 'BTC/USD';
+  document.getElementById('chartPrice').textContent = 'CONECTANDO...';
+  document.getElementById('chartMeta').textContent = 'BINANCE · WSS LIVE FEED';
+
+  // Datos iniciales via REST antes de que llegue el WebSocket
+  fetch('https://api.binance.com/api/v3/ticker/24hr')
+    .then(r => r.json())
+    .then(tickers => {
+      tickers.forEach(t => {
+        const idx = watchlistData.findIndex(d => d.binance === t.symbol);
+        if (idx < 0) return;
+        watchlistData[idx].price = parseFloat(t.lastPrice);
+        watchlistData[idx].chg   = parseFloat(t.priceChangePercent);
+        watchlistData[idx].open  = parseFloat(t.openPrice);
+        watchlistData[idx].high  = parseFloat(t.highPrice);
+        watchlistData[idx].low   = parseFloat(t.lowPrice);
+        watchlistData[idx].vol   = parseFloat(t.volume);
+      });
+      renderWatchlist();
+      renderTicker();
+      updateChartHeader(watchlistData[0]);
+      updateDataGrid(watchlistData[0]);
+    })
+    .catch(e => console.warn('REST ticker fallback error:', e));
+
+  // WebSocket tiempo real
+  connectPriceStream();
+  loadKlines(watchlistData[0].binance, '4H');
+  connectOrderBook(watchlistData[0].binance);
+  // Init market FX rows (asegurar datos antes de renderizar)
+  initHistory();
+  simulateCommodities();
+  setInterval(() => {
+    renderMktFxRows();
+    renderMktCommodRows();
+  }, 4000);
+  setTimeout(() => {
+    fetchForex().then(() => { renderMktFxRows(); renderMktCommodRows(); });
+    fetchBinanceFX().then(() => { renderMktFxRows(); renderMktCommodRows(); });
+  }, 1500);
+
+  window.addEventListener('resize', () => {
+    drawMainChart();
+    drawMiniChart();
+  });
+}
+
+// Start boot on load
+window.addEventListener('load', runBootSequence);
+</script>
+</body>
+</html>
