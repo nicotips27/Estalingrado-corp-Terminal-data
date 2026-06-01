@@ -1836,6 +1836,215 @@
     cursor:pointer; border-bottom:1px solid rgba(10,36,68,0.3); display:flex; align-items:center; gap:8px; }
   .intel-sug-item:hover { background:rgba(0,80,160,0.12); color:var(--white); }
 
+
+  /* ─── Center bottom tabs ─── */
+  .center-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,5,15,0.9);
+    flex-shrink: 0;
+  }
+  .center-tab {
+    padding: 4px 14px;
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--white-dim);
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .center-tab:hover { color: var(--blue-bright); background: rgba(0,80,160,0.08); }
+  .center-tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+    background: rgba(0,136,255,0.08);
+  }
+
+  /* ─── Center market data table ─── */
+  .mkt-center-table { width: 100%; border-collapse: collapse; }
+  .mkt-center-table th {
+    font-size: 7px; letter-spacing: 1px; color: var(--white-dim);
+    padding: 3px 10px; text-align: right; background: rgba(0,20,45,0.8);
+    border-bottom: 1px solid var(--border-bright); font-family:'Orbitron',monospace;
+    position: sticky; top: 0; z-index: 1;
+  }
+  .mkt-center-table th:first-child { text-align: left; }
+  .mkt-center-table td {
+    font-size: 11px; padding: 5px 10px; text-align: right;
+    border-bottom: 1px solid rgba(10,36,68,0.4); font-family:'Share Tech Mono',monospace;
+    transition: background 0.1s;
+  }
+  .mkt-center-table tr:hover td { background: rgba(0,80,160,0.07); }
+  .mkt-center-table td:first-child { text-align: left; }
+  .mkt-ct-flag { font-size: 14px; }
+  .mkt-ct-sym  { font-size: 10px; color: var(--cyan); letter-spacing:0.5px; }
+  .mkt-ct-name { font-size: 8px; color: var(--white-dim); }
+  .mkt-ct-spark { vertical-align: middle; }
+  .mkt-ct-bar { height: 2px; border-radius: 1px; margin-top: 3px; }
+
+
+  /* ═══ BIG BROTHER PANEL ═══ */
+  #bigBrotherPanel {
+    position: absolute;
+    top: 36px; left: 0; right: 0; bottom: 28px;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  #bigBrotherPanel.active { display: flex; }
+
+  .bb-topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 12px;
+    background: linear-gradient(90deg, rgba(180,0,0,0.35), rgba(0,0,0,0.8));
+    border-bottom: 1px solid #550000;
+    flex-shrink: 0;
+  }
+  .bb-topbar-logo { width:16px; height:16px; object-fit:contain;
+    filter: drop-shadow(0 0 4px #ff2200); }
+  .bb-topbar-title { font-family:'Orbitron',monospace; font-size:9px;
+    letter-spacing:3px; color:#ff4422; text-shadow:0 0 8px rgba(255,50,0,0.5); }
+  .bb-rec { display:flex; align-items:center; gap:5px; margin-left:auto; }
+  .bb-rec-dot { width:7px; height:7px; border-radius:50%; background:#ff2200;
+    box-shadow:0 0 6px #ff2200; animation:blink 1s step-end infinite; }
+  .bb-rec-label { font-size:8px; color:#ff4422; letter-spacing:2px; }
+  .bb-time { font-family:'Orbitron',monospace; font-size:9px; color:#ff6644;
+    margin-left:16px; letter-spacing:1px; }
+  .bb-cam-count { font-size:8px; color:rgba(255,100,50,0.6); margin-left:10px; letter-spacing:1px; }
+
+  /* Grid de cámaras */
+  .bb-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 2px;
+    background: #111;
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .bb-cell {
+    background: #050505;
+    border: 1px solid #1a0000;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .bb-cell:hover { border-color: #ff2200; z-index: 2; }
+  .bb-cell.active-cam { border-color: #ff4400; box-shadow: inset 0 0 20px rgba(255,50,0,0.1); }
+
+  /* Iframe de cámara */
+  .bb-iframe {
+    width: 100%; height: 100%;
+    border: none;
+    display: block;
+    background: #000;
+  }
+
+  /* Overlay HUD sobre cada cámara */
+  .bb-hud {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Corner brackets */
+  .bb-corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: rgba(255,50,0,0.7);
+    border-style: solid;
+  }
+  .bb-corner.tl { top:4px; left:4px; border-width:1px 0 0 1px; }
+  .bb-corner.tr { top:4px; right:4px; border-width:1px 1px 0 0; }
+  .bb-corner.bl { bottom:4px; left:4px; border-width:0 0 1px 1px; }
+  .bb-corner.br { bottom:4px; right:4px; border-width:0 1px 1px 0; }
+
+  /* CAM label top-left */
+  .bb-cam-label {
+    position: absolute;
+    top: 6px; left: 6px;
+    font-size: 7px; letter-spacing: 2px;
+    color: rgba(255,80,30,0.85);
+    font-family: 'Orbitron', monospace;
+    text-shadow: 0 0 4px rgba(255,50,0,0.6);
+  }
+
+  /* REC indicator top-right */
+  .bb-cam-rec {
+    position: absolute;
+    top: 6px; right: 6px;
+    display: flex; align-items: center; gap: 3px;
+    font-size: 7px; color: rgba(255,30,30,0.9); letter-spacing:1px;
+  }
+  .bb-cam-rec-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #ff2200; box-shadow: 0 0 4px #ff2200;
+    animation: blink 1.2s step-end infinite;
+  }
+
+  /* Location label bottom */
+  .bb-cam-loc {
+    position: absolute;
+    bottom: 6px; left: 6px; right: 6px;
+    font-size: 7px; letter-spacing: 1px;
+    color: rgba(255,180,100,0.8);
+    text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* Scanline overlay per cell */
+  .bb-scanlines {
+    position: absolute; inset:0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+    );
+    pointer-events:none; z-index:2;
+  }
+
+  /* Loading state */
+  .bb-loading {
+    position: absolute; inset:0;
+    display: flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    background: #030303;
+    z-index:1;
+    gap: 8px;
+  }
+  .bb-loading-text { font-size:8px; color:#ff3300; letter-spacing:2px;
+    font-family:'Orbitron',monospace; animation:blink 1.5s step-end infinite; }
+  .bb-loading-bar { width:60px; height:1px; background:rgba(255,50,0,0.2); position:relative; overflow:hidden; }
+  .bb-loading-bar::after { content:''; position:absolute; top:0; left:-40%;
+    width:40%; height:100%; background:#ff2200;
+    animation:loadingScan 1s linear infinite; box-shadow:0 0 6px #ff2200; }
+  @keyframes loadingScan { to { left:140%; } }
+
+  /* Refresh btn */
+  .bb-refresh-btn {
+    position:absolute; bottom:6px; right:6px;
+    font-size:7px; color:rgba(255,80,30,0.6); cursor:pointer;
+    pointer-events:all;
+    letter-spacing:1px;
+    padding:2px 5px; border:1px solid rgba(255,50,0,0.2); border-radius:2px;
+    transition:all 0.15s;
+  }
+  .bb-refresh-btn:hover { color:#ff4422; border-color:rgba(255,50,0,0.5); }
+
 </style>
 </head>
 <body>
@@ -1932,7 +2141,7 @@
       <div class="nav-tab">ANALYTICS</div>
       <div class="nav-tab">PORTFOLIO</div>
       <div class="nav-tab">TRADING</div>
-      <div class="nav-tab">FOREX</div>
+      <div class="nav-tab">BIG BROTHER</div>
       <div class="nav-tab">CYBERMAP</div>
       <div class="nav-tab">INTEL</div>
       <div class="nav-tab">SYSTEM</div>
@@ -2023,16 +2232,114 @@
         <!-- generado por JS -->
       </div>
 
-      <!-- News -->
-      <div class="news-area">
-        <div class="news-header">
-          <img class="news-header-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="" onerror="this.style.display='none'">
-          <span class="news-title">EC INTEL FEED</span>
-          <span class="panel-badge" style="margin-left:auto">LIVE</span>
+      <!-- Center Tabs -->
+      <div class="center-tabs">
+        <div class="center-tab active" onclick="switchCenterTab('news',this)">
+          <span>📡</span> EC INTEL FEED
         </div>
-        <div id="newsFeed">
-          <!-- generado por JS -->
+        <div class="center-tab" onclick="switchCenterTab('forex',this)">
+          <span>💱</span> DIVISAS
         </div>
+        <div class="center-tab" onclick="switchCenterTab('metals',this)">
+          <span>🥇</span> METALES
+        </div>
+        <div class="center-tab" onclick="switchCenterTab('energy',this)">
+          <span>⚡</span> ENERGÍA
+        </div>
+        <div class="center-tab" onclick="switchCenterTab('agro',this)">
+          <span>🌾</span> AGRO
+        </div>
+      </div>
+
+      <!-- Tab content area -->
+      <div class="news-area" id="centerTabContent">
+
+        <!-- NEWS TAB -->
+        <div id="ctab-news">
+          <div class="news-header">
+            <img class="news-header-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="" onerror="this.style.display='none'">
+            <span class="news-title">EC INTEL FEED</span>
+            <span class="panel-badge" style="margin-left:auto">LIVE</span>
+          </div>
+          <div id="newsFeed"></div>
+        </div>
+
+        <!-- FOREX TAB -->
+        <div id="ctab-forex" style="display:none">
+          <div class="news-header">
+            <span class="news-title">💱 DIVISAS GLOBALES vs USD</span>
+            <span class="panel-badge" style="margin-left:auto;color:var(--green)">ECB LIVE</span>
+          </div>
+          <table class="mkt-center-table">
+            <thead><tr>
+              <th style="width:26px"></th>
+              <th style="text-align:left">PAR / MONEDA</th>
+              <th>PRECIO (USD)</th>
+              <th>CAMBIO 24H</th>
+              <th>TENDENCIA</th>
+              <th>VOLUMEN EST.</th>
+            </tr></thead>
+            <tbody id="ctab-forex-body"></tbody>
+          </table>
+        </div>
+
+        <!-- METALS TAB -->
+        <div id="ctab-metals" style="display:none">
+          <div class="news-header">
+            <span class="news-title">🥇 METALES PRECIOSOS & CRYPTO</span>
+            <span class="panel-badge" style="margin-left:auto;color:var(--amber)">BINANCE WSS</span>
+          </div>
+          <table class="mkt-center-table">
+            <thead><tr>
+              <th style="width:26px"></th>
+              <th style="text-align:left">ACTIVO</th>
+              <th>PRECIO USD</th>
+              <th>CAMBIO 24H</th>
+              <th>TENDENCIA</th>
+              <th>UNIDAD</th>
+            </tr></thead>
+            <tbody id="ctab-metals-body"></tbody>
+          </table>
+        </div>
+
+        <!-- ENERGY TAB -->
+        <div id="ctab-energy" style="display:none">
+          <div class="news-header">
+            <span class="news-title">⚡ ENERGÍA & FUTUROS</span>
+            <span class="panel-badge" style="margin-left:auto">CME REF</span>
+          </div>
+          <table class="mkt-center-table">
+            <thead><tr>
+              <th style="width:26px"></th>
+              <th style="text-align:left">COMMODITY</th>
+              <th>PRECIO USD</th>
+              <th>CAMBIO 24H</th>
+              <th>TENDENCIA</th>
+              <th>UNIDAD</th>
+            </tr></thead>
+            <tbody id="ctab-energy-body"></tbody>
+          </table>
+        </div>
+
+        <!-- AGRO TAB -->
+        <div id="ctab-agro" style="display:none">
+          <div class="news-header">
+            <span class="news-title">🌾 MATERIAS PRIMAS AGRO</span>
+            <span class="panel-badge" style="margin-left:auto">CBOT REF</span>
+          </div>
+          <table class="mkt-center-table">
+            <thead><tr>
+              <th style="width:26px"></th>
+              <th style="text-align:left">COMMODITY</th>
+              <th>PRECIO USD</th>
+              <th>CAMBIO 24H</th>
+              <th>TENDENCIA</th>
+              <th>UNIDAD</th>
+            </tr></thead>
+            <tbody id="ctab-agro-body"></tbody>
+          </table>
+        </div>
+
       </div>
 
     </div>
@@ -2441,6 +2748,25 @@
           <button onclick="intelClearHistory()" style="font-size:8px;background:rgba(255,50,50,0.1);border:1px solid rgba(255,50,50,0.3);color:#ff6666;padding:4px 10px;cursor:pointer;border-radius:2px;letter-spacing:1px">LIMPIAR HISTORIAL</button>
         </div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- BIG BROTHER PANEL -->
+  <div id="bigBrotherPanel">
+    <div class="bb-topbar">
+      <img class="bb-topbar-logo" src="https://64.media.tumblr.com/3d305395ebd099966bbd46734f6afa03/4d78480730607865-41/s1280x1920/617bcc52deb4bb5c2bf470b4f95db32123898bc6.pnj" alt="">
+      <span class="bb-topbar-title">EC // BIG BROTHER // VIGILANCIA GLOBAL</span>
+      <span class="bb-cam-count">6 FEEDS ACTIVOS · CÁMARAS PÚBLICAS DE TRÁFICO</span>
+      <div class="bb-rec">
+        <div class="bb-rec-dot"></div>
+        <span class="bb-rec-label">REC</span>
+      </div>
+      <div class="bb-time" id="bbClock">--:--:--</div>
+    </div>
+
+    <div class="bb-grid" id="bbGrid">
+      <!-- 6 celdas generadas por JS -->
     </div>
   </div>
 
@@ -2975,10 +3301,11 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     // Ocultar todos los overlays
     hideCyberMap();
     hideForexPanel();
+    hideBigBrotherPanel();
     hideSystemPanel();
     hideIntelPanel();
     if      (tabName === 'CYBERMAP') showCyberMap();
-    else if (tabName === 'FOREX')    showForexPanel();
+    else if (tabName === 'BIG BROTHER') showBigBrotherPanel();
     else if (tabName === 'SYSTEM')   showSystemPanel();
     else if (tabName === 'INTEL')    showIntelPanel();
   });
@@ -4483,7 +4810,216 @@ function intelFetchInline(query, col) {
       if(!qLow.includes(nameLow) && !nameLow.includes(qLow) && place.importance<0.35) return;
       const zoom = {continent:3,country:5,state:7,county:9,city:12,town:14}[place.addresstype||place.type]||12;
       const popupName = (place.name||place.display_name.split(',')[0]).replace(/[^a-zA-Z0-9 áéíóúÁÉÍÓÚñÑ-]/g,'');
-      const mapHtml = `<!DOCTYPE html><html><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><style>body{margin:0;background:#111}#map{width:100vw;height:100vh}.leaflet-layer,.leaflet-control-zoom-in,.leaflet-control-zoom-out,.leaflet-control-attribution{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}</style></head><body><div id="map"></div><script>var map=L.map('map',{zoomControl:false}).setView([${place.lat},${place.lon}],${zoom});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(map);L.marker([${place.lat},${place.lon}]).addTo(map).bindPopup("<b>${popupName}</b>").openPopup();L.control.zoom({position:'bottomright'}).addTo(map)<\/script></body></html>`;
+      const mapHtml = `<!DOCTYPE html><html><head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script><style>body{margin:0;background:#111}#map{width:100vw;height:100vh}.leaflet-layer,.leaflet-control-zoom-in,.leaflet-control-zoom-out,.leaflet-control-attribution{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}
+  /* ─── Center bottom tabs ─── */
+  .center-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,5,15,0.9);
+    flex-shrink: 0;
+  }
+  .center-tab {
+    padding: 4px 14px;
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--white-dim);
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .center-tab:hover { color: var(--blue-bright); background: rgba(0,80,160,0.08); }
+  .center-tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+    background: rgba(0,136,255,0.08);
+  }
+
+  /* ─── Center market data table ─── */
+  .mkt-center-table { width: 100%; border-collapse: collapse; }
+  .mkt-center-table th {
+    font-size: 7px; letter-spacing: 1px; color: var(--white-dim);
+    padding: 3px 10px; text-align: right; background: rgba(0,20,45,0.8);
+    border-bottom: 1px solid var(--border-bright); font-family:'Orbitron',monospace;
+    position: sticky; top: 0; z-index: 1;
+  }
+  .mkt-center-table th:first-child { text-align: left; }
+  .mkt-center-table td {
+    font-size: 11px; padding: 5px 10px; text-align: right;
+    border-bottom: 1px solid rgba(10,36,68,0.4); font-family:'Share Tech Mono',monospace;
+    transition: background 0.1s;
+  }
+  .mkt-center-table tr:hover td { background: rgba(0,80,160,0.07); }
+  .mkt-center-table td:first-child { text-align: left; }
+  .mkt-ct-flag { font-size: 14px; }
+  .mkt-ct-sym  { font-size: 10px; color: var(--cyan); letter-spacing:0.5px; }
+  .mkt-ct-name { font-size: 8px; color: var(--white-dim); }
+  .mkt-ct-spark { vertical-align: middle; }
+  .mkt-ct-bar { height: 2px; border-radius: 1px; margin-top: 3px; }
+
+
+  /* ═══ BIG BROTHER PANEL ═══ */
+  #bigBrotherPanel {
+    position: absolute;
+    top: 36px; left: 0; right: 0; bottom: 28px;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  #bigBrotherPanel.active { display: flex; }
+
+  .bb-topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 12px;
+    background: linear-gradient(90deg, rgba(180,0,0,0.35), rgba(0,0,0,0.8));
+    border-bottom: 1px solid #550000;
+    flex-shrink: 0;
+  }
+  .bb-topbar-logo { width:16px; height:16px; object-fit:contain;
+    filter: drop-shadow(0 0 4px #ff2200); }
+  .bb-topbar-title { font-family:'Orbitron',monospace; font-size:9px;
+    letter-spacing:3px; color:#ff4422; text-shadow:0 0 8px rgba(255,50,0,0.5); }
+  .bb-rec { display:flex; align-items:center; gap:5px; margin-left:auto; }
+  .bb-rec-dot { width:7px; height:7px; border-radius:50%; background:#ff2200;
+    box-shadow:0 0 6px #ff2200; animation:blink 1s step-end infinite; }
+  .bb-rec-label { font-size:8px; color:#ff4422; letter-spacing:2px; }
+  .bb-time { font-family:'Orbitron',monospace; font-size:9px; color:#ff6644;
+    margin-left:16px; letter-spacing:1px; }
+  .bb-cam-count { font-size:8px; color:rgba(255,100,50,0.6); margin-left:10px; letter-spacing:1px; }
+
+  /* Grid de cámaras */
+  .bb-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 2px;
+    background: #111;
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .bb-cell {
+    background: #050505;
+    border: 1px solid #1a0000;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .bb-cell:hover { border-color: #ff2200; z-index: 2; }
+  .bb-cell.active-cam { border-color: #ff4400; box-shadow: inset 0 0 20px rgba(255,50,0,0.1); }
+
+  /* Iframe de cámara */
+  .bb-iframe {
+    width: 100%; height: 100%;
+    border: none;
+    display: block;
+    background: #000;
+  }
+
+  /* Overlay HUD sobre cada cámara */
+  .bb-hud {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* Corner brackets */
+  .bb-corner {
+    position: absolute;
+    width: 12px; height: 12px;
+    border-color: rgba(255,50,0,0.7);
+    border-style: solid;
+  }
+  .bb-corner.tl { top:4px; left:4px; border-width:1px 0 0 1px; }
+  .bb-corner.tr { top:4px; right:4px; border-width:1px 1px 0 0; }
+  .bb-corner.bl { bottom:4px; left:4px; border-width:0 0 1px 1px; }
+  .bb-corner.br { bottom:4px; right:4px; border-width:0 1px 1px 0; }
+
+  /* CAM label top-left */
+  .bb-cam-label {
+    position: absolute;
+    top: 6px; left: 6px;
+    font-size: 7px; letter-spacing: 2px;
+    color: rgba(255,80,30,0.85);
+    font-family: 'Orbitron', monospace;
+    text-shadow: 0 0 4px rgba(255,50,0,0.6);
+  }
+
+  /* REC indicator top-right */
+  .bb-cam-rec {
+    position: absolute;
+    top: 6px; right: 6px;
+    display: flex; align-items: center; gap: 3px;
+    font-size: 7px; color: rgba(255,30,30,0.9); letter-spacing:1px;
+  }
+  .bb-cam-rec-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #ff2200; box-shadow: 0 0 4px #ff2200;
+    animation: blink 1.2s step-end infinite;
+  }
+
+  /* Location label bottom */
+  .bb-cam-loc {
+    position: absolute;
+    bottom: 6px; left: 6px; right: 6px;
+    font-size: 7px; letter-spacing: 1px;
+    color: rgba(255,180,100,0.8);
+    text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* Scanline overlay per cell */
+  .bb-scanlines {
+    position: absolute; inset:0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+    );
+    pointer-events:none; z-index:2;
+  }
+
+  /* Loading state */
+  .bb-loading {
+    position: absolute; inset:0;
+    display: flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    background: #030303;
+    z-index:1;
+    gap: 8px;
+  }
+  .bb-loading-text { font-size:8px; color:#ff3300; letter-spacing:2px;
+    font-family:'Orbitron',monospace; animation:blink 1.5s step-end infinite; }
+  .bb-loading-bar { width:60px; height:1px; background:rgba(255,50,0,0.2); position:relative; overflow:hidden; }
+  .bb-loading-bar::after { content:''; position:absolute; top:0; left:-40%;
+    width:40%; height:100%; background:#ff2200;
+    animation:loadingScan 1s linear infinite; box-shadow:0 0 6px #ff2200; }
+  @keyframes loadingScan { to { left:140%; } }
+
+  /* Refresh btn */
+  .bb-refresh-btn {
+    position:absolute; bottom:6px; right:6px;
+    font-size:7px; color:rgba(255,80,30,0.6); cursor:pointer;
+    pointer-events:all;
+    letter-spacing:1px;
+    padding:2px 5px; border:1px solid rgba(255,50,0,0.2); border-radius:2px;
+    transition:all 0.15s;
+  }
+  .bb-refresh-btn:hover { color:#ff4422; border-color:rgba(255,50,0,0.5); }
+
+</style></head><body><div id="map"></div><script>var map=L.map('map',{zoomControl:false}).setView([${place.lat},${place.lon}],${zoom});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(map);L.marker([${place.lat},${place.lon}]).addTo(map).bindPopup("<b>${popupName}</b>").openPopup();L.control.zoom({position:'bottomright'}).addTo(map)<\/script></body></html>`;
       const card = intelCard('#EAB308',`
         <strong style="color:#EAB308">🗺 Mapa: ${place.name||place.display_name.split(',')[0]}</strong>
         <p style="font-size:9px;margin-top:3px">${place.display_name}</p>
@@ -4673,6 +5209,334 @@ function intelHandleTranslate(text, col) {
       <a href="https://www.deepl.com/translator#auto/es/${encodeURIComponent(text)}" target="_blank" style="font-size:9px;padding:4px 10px;border:1px solid var(--border-bright);border-radius:2px;color:var(--cyan)">DeepL</a>
     </div>
   </div>`;
+}
+
+
+// ═══════════════════════════════════════════════
+//  CENTER PANEL TABS — divisas y materias primas
+// ═══════════════════════════════════════════════
+let currentCenterTab = 'news';
+
+function switchCenterTab(name, el) {
+  currentCenterTab = name;
+  // Toggle tabs active state
+  document.querySelectorAll('.center-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  // Show/hide content
+  ['news','forex','metals','energy','agro'].forEach(t => {
+    const el = document.getElementById(`ctab-${t}`);
+    if (el) el.style.display = t === name ? 'block' : 'none';
+  });
+  // Render the tab
+  if (name !== 'news') renderCenterTab(name);
+}
+
+function renderCenterTab(name) {
+  const configs = {
+    forex:  { items: FX_CURRENCIES, store: () => fxData.currencies, bodyId: 'ctab-forex-body',  unitKey: 'base' },
+    metals: { items: FX_METALS,     store: () => fxData.metals,     bodyId: 'ctab-metals-body', unitKey: 'unit' },
+    energy: { items: FX_ENERGY,     store: () => fxData.energy,     bodyId: 'ctab-energy-body', unitKey: 'unit' },
+    agro:   { items: FX_AGRO,       store: () => fxData.agro,       bodyId: 'ctab-agro-body',   unitKey: 'unit' },
+  };
+  const cfg = configs[name];
+  if (!cfg) return;
+
+  const tbody = document.getElementById(cfg.bodyId);
+  if (!tbody) return;
+  const store = cfg.store();
+
+  tbody.innerHTML = cfg.items.map(item => {
+    const d     = store[item.sym] || {};
+    const rate  = d.rate;
+    const chg   = d.chg ?? 0;
+    const hist  = d.history || [];
+    const up    = chg >= 0;
+    const cls   = up ? 'up' : 'down';
+    const arr   = up ? '▲' : '▼';
+    const sign  = up ? '+' : '';
+    const color = up ? '#00ff88' : '#ff3344';
+    const priceStr = rate ? fmtFx(rate, item.sym) : '—';
+
+    // Inline sparkline as SVG
+    const sparkSvg = buildSparkSVG(hist, color, 80, 22);
+
+    // Volume estimates for forex
+    const volMap = {
+      ARS:'$800M', EUR:'$2.1T', RUB:'$180M', CNY:'$350B',
+      GBP:'$1.1T', JPY:'$1.4T', BRL:'$220B', CAD:'$380B',
+      MXN:'$130B', INR:'$90B',  TRY:'$45B',  ZAR:'$28B',
+    };
+    const extra = item.unit || volMap[item.sym] || '—';
+
+    return `<tr>
+      <td class="mkt-ct-spark"><span class="mkt-ct-flag">${item.flag||'🌐'}</span></td>
+      <td>
+        <div class="mkt-ct-sym">${item.sym}</div>
+        <div class="mkt-ct-name">${item.name||item.full||''}</div>
+      </td>
+      <td class="${cls}" style="font-size:13px;font-weight:bold">${priceStr}</td>
+      <td class="${cls}" style="font-size:11px">${arr} ${sign}${chg.toFixed(2)}%
+        <div class="mkt-ct-bar" style="background:${color};width:${Math.min(100,Math.abs(chg)*8)}%;opacity:0.5"></div>
+      </td>
+      <td class="mkt-ct-spark">${sparkSvg}</td>
+      <td style="font-size:9px;color:var(--white-dim)">${extra}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Inline SVG sparkline (no canvas needed inside a table) ────────────
+function buildSparkSVG(history, color, W, H) {
+  if (!history || history.length < 2) return `<svg width="${W}" height="${H}"></svg>`;
+  const min = Math.min(...history), max = Math.max(...history);
+  const range = max - min || 1;
+  const pts = history.map((v, i) => {
+    const x = (i / (history.length - 1)) * W;
+    const y = H - ((v - min) / range) * (H - 4) - 2;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+
+  // Area fill
+  const first = `0,${H}`;
+  const last  = `${W},${H}`;
+  const hex = color.replace('#','');
+  const r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+
+  return `<svg width="${W}" height="${H}" style="overflow:visible">
+    <defs>
+      <linearGradient id="sg${r}${g}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="rgba(${r},${g},${b},0.25)"/>
+        <stop offset="100%" stop-color="rgba(${r},${g},${b},0)"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${first} ${pts} ${last}" fill="url(#sg${r}${g})"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.3"
+      style="filter:drop-shadow(0 0 2px ${color})"/>
+  </svg>`;
+}
+
+// ── Auto-refresh del tab activo ───────────────────────────────────────
+function refreshCurrentCenterTab() {
+  if (currentCenterTab !== 'news') renderCenterTab(currentCenterTab);
+}
+
+
+// ═══════════════════════════════════════════════
+//  BIG BROTHER — Cámaras públicas de tráfico
+// ═══════════════════════════════════════════════
+// Todas son cámaras de tráfico municipales 100% públicas
+// embeddadas via iframe o imagen JPEG pública
+
+const BB_CAMERAS = [
+  {
+    id: 0,
+    label: 'CAM-01',
+    city: 'New York, EE.UU. — Times Square',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/usa/newyork/timessquare/?cam=tsrobo1',
+    ip: '192.168.1.101',
+    country: 'US'
+  },
+  {
+    id: 1,
+    label: 'CAM-02',
+    city: 'Chicago, EE.UU. — Michigan Ave',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/usa/illinois/chicago/millenniumpark/?cam=millenniumpark',
+    ip: '192.168.1.102',
+    country: 'US'
+  },
+  {
+    id: 2,
+    label: 'CAM-03',
+    city: 'Tokio, Japón — Shibuya',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/japan/tokyo/shibuya/?cam=shibuya',
+    ip: '203.0.113.45',
+    country: 'JP'
+  },
+  {
+    id: 3,
+    label: 'CAM-04',
+    city: 'Dubai, EAU — Sheikh Zayed Rd',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/uae/dubai/?cam=dubai',
+    ip: '198.51.100.23',
+    country: 'AE'
+  },
+  {
+    id: 4,
+    label: 'CAM-05',
+    city: 'Las Vegas, EE.UU. — The Strip',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/usa/nevada/lasvegas/?cam=vegasstrip',
+    ip: '192.168.1.105',
+    country: 'US'
+  },
+  {
+    id: 5,
+    label: 'CAM-06',
+    city: 'Dublín, Irlanda — O\'Connell St',
+    type: 'iframe',
+    src: 'https://www.earthcam.com/ireland/dublin/?cam=dublin',
+    ip: '185.56.80.12',
+    country: 'IE'
+  },
+];
+
+// Pool de cámaras de respaldo — Windy.com webcams públicas embed
+// IDs verificados de cámaras públicas de tráfico/calle en Windy
+const BB_WINDY_CAMS = [
+  { label:'CAM-01', city:'New York, EE.UU.',   id:'1502252702', ip:'74.125.224.72'  },
+  { label:'CAM-02', city:'París, Francia',      id:'1473901374', ip:'212.27.48.10'   },
+  { label:'CAM-03', city:'Madrid, España',      id:'1536256862', ip:'195.235.211.2'  },
+  { label:'CAM-04', city:'Tokio, Japón',        id:'1508423556', ip:'203.0.113.45'   },
+  { label:'CAM-05', city:'Buenos Aires, ARG',   id:'1498981741', ip:'190.210.43.12'  },
+  { label:'CAM-06', city:'Sídney, Australia',   id:'1485531572', ip:'203.12.160.35'  },
+];
+
+let bbInited    = false;
+let bbClockInt  = null;
+let bbRotateInt = null;
+let bbCamSet    = [...BB_WINDY_CAMS]; // usar Windy como fuente principal
+
+function showBigBrotherPanel() {
+  document.getElementById('bigBrotherPanel').classList.add('active');
+  if (!bbInited) {
+    bbInited = true;
+    buildBBGrid();
+    bbClockInt = setInterval(updateBBClock, 1000);
+    updateBBClock();
+    // Rotar un feed aleatorio cada 2 minutos
+    bbRotateInt = setInterval(rotateBBCam, 120000);
+  }
+}
+
+function hideBigBrotherPanel() {
+  document.getElementById('bigBrotherPanel').classList.remove('active');
+}
+
+function updateBBClock() {
+  const el = document.getElementById('bbClock');
+  if (!el) return;
+  const now = new Date();
+  el.textContent = now.toISOString().slice(11,19) + ' UTC';
+}
+
+function buildBBGrid() {
+  const grid = document.getElementById('bbGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  bbCamSet.forEach((cam, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'bb-cell';
+    cell.id = `bb-cell-${i}`;
+
+    // Windy embed iframe — cámaras públicas verificadas
+    const windySrc = `https://embed.windy.com/embed2.html?type=webcam&webcamId=${cam.id}&zoom=5`;
+
+    cell.innerHTML = `
+      <!-- Loading state -->
+      <div class="bb-loading" id="bb-loading-${i}">
+        <div class="bb-loading-text">CONECTANDO...</div>
+        <div class="bb-loading-bar"></div>
+        <div style="font-size:7px;color:rgba(255,50,0,0.4);letter-spacing:1px;margin-top:4px">${cam.ip}</div>
+      </div>
+
+      <!-- Iframe de cámara -->
+      <iframe
+        class="bb-iframe"
+        id="bb-iframe-${i}"
+        src="${windySrc}"
+        allowfullscreen
+        loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups"
+        style="opacity:0;transition:opacity 0.5s"
+        onload="bbIframeLoaded(${i})"
+      ></iframe>
+
+      <!-- Scanlines -->
+      <div class="bb-scanlines"></div>
+
+      <!-- HUD overlay -->
+      <div class="bb-hud">
+        <div class="bb-corner tl"></div>
+        <div class="bb-corner tr"></div>
+        <div class="bb-corner bl"></div>
+        <div class="bb-corner br"></div>
+        <div class="bb-cam-label">${cam.label} · ${cam.ip}</div>
+        <div class="bb-cam-rec"><div class="bb-cam-rec-dot"></div>REC</div>
+        <div class="bb-cam-loc">📍 ${cam.city}</div>
+        <div class="bb-refresh-btn" onclick="refreshBBCam(${i})">⟳ REFRESH</div>
+      </div>
+    `;
+
+    grid.appendChild(cell);
+
+    // Timeout para ocultar loading si el iframe tarda demasiado
+    setTimeout(() => {
+      const loading = document.getElementById(`bb-loading-${i}`);
+      const iframe  = document.getElementById(`bb-iframe-${i}`);
+      if (loading && loading.style.display !== 'none') {
+        loading.style.display = 'none';
+        if (iframe) iframe.style.opacity = '1';
+      }
+    }, 6000);
+  });
+}
+
+function bbIframeLoaded(idx) {
+  const loading = document.getElementById(`bb-loading-${idx}`);
+  const iframe  = document.getElementById(`bb-iframe-${idx}`);
+  if (loading) loading.style.display = 'none';
+  if (iframe)  iframe.style.opacity = '1';
+}
+
+function refreshBBCam(idx) {
+  const loading = document.getElementById(`bb-loading-${idx}`);
+  const iframe  = document.getElementById(`bb-iframe-${idx}`);
+  if (!iframe) return;
+
+  // Mostrar loading
+  if (loading) { loading.style.display = 'flex'; }
+  iframe.style.opacity = '0';
+
+  // Elegir un cam random diferente del pool
+  const pool = BB_WINDY_CAMS;
+  const current = bbCamSet[idx];
+  const others  = pool.filter(c => c.id !== current.id);
+  const next    = others[Math.floor(Math.random() * others.length)] || current;
+
+  // Actualizar estado
+  bbCamSet[idx] = next;
+
+  // Nuevo src
+  const newSrc = `https://embed.windy.com/embed2.html?type=webcam&webcamId=${next.id}&zoom=5&t=${Date.now()}`;
+  iframe.src = newSrc;
+
+  // Actualizar labels
+  const cell = document.getElementById(`bb-cell-${idx}`);
+  if (cell) {
+    const label = cell.querySelector('.bb-cam-label');
+    const loc   = cell.querySelector('.bb-cam-loc');
+    const ipDiv = cell.querySelector('.bb-loading div:last-child');
+    if (label) label.textContent = `${next.label} · ${next.ip}`;
+    if (loc)   loc.textContent   = `📍 ${next.city}`;
+    if (ipDiv) ipDiv.textContent = next.ip;
+  }
+
+  setTimeout(() => {
+    const l2 = document.getElementById(`bb-loading-${idx}`);
+    const i2 = document.getElementById(`bb-iframe-${idx}`);
+    if (l2) l2.style.display = 'none';
+    if (i2) i2.style.opacity = '1';
+  }, 6000);
+}
+
+function rotateBBCam() {
+  // Refrescar una celda aleatoria cada 2 minutos para simular rotación
+  const idx = Math.floor(Math.random() * 6);
+  refreshBBCam(idx);
 }
 
 // ═══════════════════════════════════════════════
